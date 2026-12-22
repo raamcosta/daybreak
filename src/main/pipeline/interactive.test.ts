@@ -208,3 +208,29 @@ describe('interactive agent steps', () => {
     expect((await h.settle(ref)).steps.edit.error).toMatch(/^Start herdr first/)
   })
 })
+
+describe('a burst of file events', () => {
+  it('shares one check, and a file written during a check still gets its own', async () => {
+    const waiting: (() => void)[] = []
+    const listInteractive = vi.fn(
+      () => new Promise<never[]>((resolve) => waiting.push(() => resolve([])))
+    )
+    const watcher = new InteractiveWatcher({
+      steps: { listInteractive } as never,
+      terminal: {} as never,
+      timers: { setInterval: () => 0, clearInterval: () => {} },
+      intervalMs: 1000
+    })
+    const files = { panes: false }
+    const burst = Array.from({ length: 50 }, () => watcher.check(files))
+    await vi.waitFor(() => expect(waiting).toHaveLength(1))
+
+    const later = watcher.check(files)
+    waiting[0]?.()
+    await Promise.all(burst)
+    await vi.waitFor(() => expect(waiting).toHaveLength(2))
+    waiting[1]?.()
+    await later
+    expect(listInteractive).toHaveBeenCalledTimes(2)
+  })
+})

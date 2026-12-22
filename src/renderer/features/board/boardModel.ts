@@ -87,11 +87,15 @@ export function formatWhen(ms: number, day: string): string {
   return boardDay(ms) === day ? formatClock(ms) : `${formatDay(boardDay(ms))} ${formatClock(ms)}`
 }
 
+// Made once: a new formatter for each date is slow enough to feel in a long list.
+const WEEKDAY = new Intl.DateTimeFormat('en-GB', { weekday: 'short' })
+const MONTH = new Intl.DateTimeFormat('en-GB', { month: 'short' })
+
 /** "Fri 27 Nov" for `YYYY-MM-DD`. */
 export function formatDay(day: string): string {
   const [year, month, date] = day.split('-').map(Number)
   const at = new Date(year, month - 1, date)
-  return `${at.toLocaleDateString('en-GB', { weekday: 'short' })} ${date} ${at.toLocaleDateString('en-GB', { month: 'short' })}`
+  return `${WEEKDAY.format(at)} ${date} ${MONTH.format(at)}`
 }
 
 /** "just now", "3 min ago", "2 h ago". */

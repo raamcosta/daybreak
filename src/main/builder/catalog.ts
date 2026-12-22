@@ -1,9 +1,10 @@
-import { readdir, readFile, writeFile } from 'node:fs/promises'
+import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { isMonthly, type LoadError } from '@shared/model'
 import type { RoutineEntry, SourceEntry } from '@shared/builder'
 import { isEntryIcon } from '@shared/icons'
 import { isParallel, type Step } from '@shared/pipeline'
+import { atomicWrite } from '../pipeline/files'
 import { BLOCK_TYPES } from '../pipeline/prompts'
 import { parseFrontmatter } from '../routines/frontmatter'
 import type { RoutinesRepo } from '../routines'
@@ -31,7 +32,8 @@ export interface Skill {
 /** Writes `CATALOG.md` in the routines folder and returns its text. */
 export async function writeCatalog(options: CatalogOptions): Promise<string> {
   const text = await renderCatalog(options)
-  await writeFile(join(options.repo.root, CATALOG_FILE), text)
+  // A chat or a commit may read it meanwhile.
+  await atomicWrite(join(options.repo.root, CATALOG_FILE), text)
   return text
 }
 

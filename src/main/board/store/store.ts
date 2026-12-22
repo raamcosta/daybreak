@@ -334,13 +334,13 @@ export class BoardStore {
     from: { source: EventSource; kinds: readonly string[] }
   ): BoardEvent | null {
     const marks = from.kinds.map(() => '?').join(', ')
-    const row = this.db
-      .prepare(
-        `SELECT e.* FROM events e JOIN event_keys k ON k.event_id = e.id
-         WHERE k.key = ? AND e.source = ? AND e.kind IN (${marks})
-         ORDER BY e.ts DESC, e.id DESC LIMIT 1`
-      )
-      .get(key, from.source, ...from.kinds) as EventRow | undefined
+    // CROSS JOIN makes SQLite start from the key. Left to choose, it reads every event of the
+    // source, which made each snapshot take over a second.
+    const row = this.sql(
+      `SELECT e.* FROM event_keys k CROSS JOIN events e ON e.id = k.event_id
+       WHERE k.key = ? AND e.source = ? AND e.kind IN (${marks})
+       ORDER BY e.ts DESC, e.id DESC LIMIT 1`
+    ).get(key, from.source, ...from.kinds) as EventRow | undefined
     return row ? eventFromRow(row) : null
   }
 
@@ -358,6 +358,15 @@ export class BoardStore {
          ORDER BY ts DESC, id DESC LIMIT ?`
       )
       .all(source, kind, `$.${field}`, value, limit) as unknown as EventRow[]
+    return rows.map(eventFromRow)
+  }
+
+  /** Events of this source and kind whose payload `day` is from `from` to `to`, newest first. */
+  eventsForDays(source: EventSource, kind: string, from: string, to: string): BoardEvent[] {
+    const rows = this.sql(
+      `SELECT * FROM events WHERE source = ? AND kind = ?
+       AND json_extract(payload, '$.day') BETWEEN ? AND ? ORDER BY ts DESC, id DESC`
+    ).all(source, kind, from, to) as unknown as EventRow[]
     return rows.map(eventFromRow)
   }
 

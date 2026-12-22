@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import Markdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { Textarea } from '@renderer/components/ui/textarea'
@@ -21,7 +21,8 @@ const proseClasses = cn(
   '[&_input[type=checkbox]]:mr-1.5'
 )
 
-export function MarkdownPreview({
+/** Reading the markdown is the slow part, so it only happens again when the text changes. */
+export const MarkdownPreview = memo(function MarkdownPreview({
   text,
   onOpen,
   className
@@ -51,7 +52,7 @@ export function MarkdownPreview({
       </Markdown>
     </div>
   )
-}
+})
 
 export function MarkdownBlockView({
   block,

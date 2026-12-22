@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { BuilderEvent } from '@shared/builder'
+import { useCallback, useEffect, useState } from 'react'
 import { emptyChat, reduceChat, type ChatState } from './chatState'
 
 export interface ChatSession {
@@ -18,28 +17,26 @@ export interface BuilderSession {
 
 /**
  * Follows the events of the builder chat that the form opened. Events can
- * arrive before `builder:submit` answers, so they are kept for every session
- * from the moment the screen mounts.
+ * arrive before `builder:submit` answers, so every session has its chat from
+ * the moment the screen mounts.
  */
 export function useBuilderSession(
   session: ChatSession | undefined,
   onError: (message: string) => void
 ): BuilderSession {
-  const [events, setEvents] = useState<Record<string, BuilderEvent[]>>({})
+  // Built up event by event, so messages that didn't change stay the same objects.
+  const [chats, setChats] = useState<Record<string, ChatState>>({})
 
   useEffect(
     () =>
       window.daybreak.on('builder:event', ({ sessionId, event }) => {
-        setEvents((all) => ({ ...all, [sessionId]: [...(all[sessionId] ?? []), event] }))
+        setChats((all) => ({ ...all, [sessionId]: reduceChat(all[sessionId] ?? emptyChat, event) }))
       }),
     []
   )
 
   const sessionId = session?.sessionId
-  const chat = useMemo(
-    () => (sessionId ? (events[sessionId] ?? []).reduce(reduceChat, emptyChat) : emptyChat),
-    [events, sessionId]
-  )
+  const chat = (sessionId && chats[sessionId]) || emptyChat
 
   const call = useCallback(
     async (action: (id: string) => Promise<unknown>): Promise<void> => {

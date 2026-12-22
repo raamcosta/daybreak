@@ -24,8 +24,8 @@ const SEED_LOOKBACK_DAYS = 3
 const CATCH_UP_MS = 12 * 60 * 60_000
 /** Events read from the real store at a time. */
 const READ_CHUNK = 500
-/** Events handled between two pauses, so the app stays responsive during a long replay. */
-const YIELD_EVERY = 400
+/** Work done between two pauses. By time: a few hundred events can take a quarter of a second. */
+const WORK_MS = 12
 
 export interface ReplayResult {
   record: DayRecord
@@ -253,7 +253,7 @@ export class Replayer {
    * in the store, so the engine knows the app, pane and branches it starts in.
    */
   private async catchUp(session: Session, start: number): Promise<void> {
-    let handled = 0
+    let since = performance.now()
     for (;;) {
       const next = this.peek(session)
       if (!next) break
@@ -266,9 +266,9 @@ export class Replayer {
       } else {
         session.activity.follow(next)
       }
-      if (++handled >= YIELD_EVERY * 10 && this.deps.pause) {
-        handled = 0
+      if (this.deps.pause && performance.now() - since >= WORK_MS) {
         await this.deps.pause()
+        since = performance.now()
       }
     }
     session.lastTs = Math.max(session.lastTs, start)
@@ -291,7 +291,7 @@ export class Replayer {
 
   /** Handles every event and decision up to and including `until`, and fires the timers on the way. */
   private async handleUntil(session: Session, until: number): Promise<void> {
-    let handled = 0
+    let since = performance.now()
     for (;;) {
       const next = this.peek(session)
       const ts = next ? Math.max(session.lastTs, next.ts) : Infinity
@@ -311,10 +311,9 @@ export class Replayer {
       const stored = session.store.appendEvents(batch)
       for (const event of stored) session.activity.follow(event)
       if (stored.length > 0) session.engine?.handle(stored)
-      handled += batch.length
-      if (handled >= YIELD_EVERY && this.deps.pause) {
-        handled = 0
+      if (this.deps.pause && performance.now() - since >= WORK_MS) {
         await this.deps.pause()
+        since = performance.now()
       }
     }
     this.decideUntil(session, until)

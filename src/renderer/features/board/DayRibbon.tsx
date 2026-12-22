@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { boardDay, dayRange, isWorkContext, type BoardSnapshot, type Span } from '@shared/board'
 import { Popover, PopoverContent, PopoverTrigger } from '@renderer/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@renderer/components/ui/tooltip'
@@ -21,19 +21,21 @@ const HATCH = 'repeating-linear-gradient(45deg, transparent 0 4px, var(--idle) 4
 const HATCH_LEGEND = 'repeating-linear-gradient(45deg, transparent 0 3px, var(--input) 3px 6px)'
 const PRIVATE = 'color-mix(in srgb, var(--muted-foreground) 35%, transparent)'
 
+export type LinkTime = (span: Span, target: TimeTarget) => Promise<void>
+
 /**
  * My day as a band of time, coloured by task, with a thin strip for agent time
  * below it. With `onLinkTime`, clicking a stretch of mine puts it on a task,
  * takes it off its task, or marks it away.
  */
-export function DayRibbon({
+export const DayRibbon = memo(function DayRibbon({
   snapshot,
   now,
   onLinkTime
 }: {
   snapshot: BoardSnapshot
   now: number
-  onLinkTime?: (span: Span, target: TimeTarget) => Promise<void>
+  onLinkTime?: LinkTime
 }): React.JSX.Element {
   const [picking, setPicking] = useState<string | null>(null)
   const { start: dayStart } = dayRange(snapshot.date)
@@ -271,7 +273,7 @@ export function DayRibbon({
       </div>
     </section>
   )
-}
+})
 
 function Legend({
   swatch,

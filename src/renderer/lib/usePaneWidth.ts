@@ -89,7 +89,9 @@ export function usePaneWidth(size: PaneSize): PaneWidth {
     const current = drag.current
     if (!current) return
     current.width = clamp(current.startWidth + (event.clientX - current.startX) * direction, size)
-    setWidth(current.width)
+    // Straight to the page: state would draw the whole screen again on every move. The release saves it.
+    if (ref.current) ref.current.style.width = `${current.width}px`
+    event.currentTarget.setAttribute('aria-valuenow', String(current.width))
   }
 
   const onPointerUp = (event: PointerEvent<HTMLElement>): void => {

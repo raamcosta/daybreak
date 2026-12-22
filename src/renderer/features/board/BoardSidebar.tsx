@@ -67,7 +67,11 @@ function TrackingState({ snapshot }: { snapshot: BoardSnapshot }): React.JSX.Ele
     >
       <span
         aria-hidden
-        className={cn('size-[7px] rounded-full bg-current', state === 'active' && 'animate-pulse')}
+        className={cn(
+          'size-[7px] rounded-full bg-current',
+          // In steps: this runs all day, and a smooth pulse redraws the window on every frame.
+          state === 'active' && 'animate-pulse [animation-timing-function:steps(6)]'
+        )}
       />
       {text}
       {paused ? (

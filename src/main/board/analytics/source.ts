@@ -62,21 +62,26 @@ export function analyticsFromStore(
     spans,
     cards,
     topics,
-    calendar: days.flatMap((day) => agendaOf(store, day)),
+    calendar: calendarOf(store, days),
     runs: store.claudeRuns(start, end),
     costKeptFrom,
     workApps: store.settings().workApps
   })
 }
 
-/** The day's calendar, from the latest agenda each calendar source sent for it. */
-function agendaOf(store: BoardStore, day: string): CalendarEvent[] {
-  const bySource = new Map<string, CalendarEvent[]>()
-  for (const event of store.eventsWithField('calendar', 'agenda', 'day', day, 50)) {
+/** Each day's calendar, from the latest agenda each calendar source sent for it. */
+function calendarOf(store: BoardStore, days: string[]): CalendarEvent[] {
+  const [first, last] = [days[0], days.at(-1)]
+  if (!first || !last) return []
+  const byDay = new Map<string, Map<string, CalendarEvent[]>>()
+  // One read for the whole range: a read per day goes through every agenda each time.
+  for (const event of store.eventsForDays('calendar', 'agenda', first, last)) {
     const agenda = CalendarAgenda.safeParse(event.payload)
-    if (agenda.success && !bySource.has(agenda.data.from)) {
-      bySource.set(agenda.data.from, agenda.data.events)
-    }
+    if (!agenda.success) continue
+    const { day, from, events } = agenda.data
+    const bySource = byDay.get(day) ?? new Map<string, CalendarEvent[]>()
+    if (!bySource.has(from)) bySource.set(from, events)
+    byDay.set(day, bySource)
   }
-  return [...bySource.values()].flat()
+  return days.flatMap((day) => [...(byDay.get(day)?.values() ?? [])].flat())
 }

@@ -24,9 +24,13 @@ let builder: BuilderService
 let events: BuilderEvent[]
 let retroScopes: RetroScope[]
 let retroRunsToGive: string[]
+/** Catalog writes a save leaves running; the folder can only go once they are done. */
+let catalogs: Promise<unknown>[] = []
 
 afterEach(async () => {
   builder?.dispose()
+  await Promise.allSettled(catalogs)
+  catalogs = []
   await h?.cleanup()
 })
 
@@ -50,8 +54,15 @@ async function setup(): Promise<void> {
     repo: h.repo,
     guard: h.guard,
     claude: h.claude,
-    rebuildCatalog: () =>
-      writeCatalog({ repo: h.repo, mcpServers, skillsRoot: join(h.root, 'no-skills') }),
+    rebuildCatalog: () => {
+      const catalog = writeCatalog({
+        repo: h.repo,
+        mcpServers,
+        skillsRoot: join(h.root, 'no-skills')
+      })
+      catalogs.push(catalog)
+      return catalog
+    },
     systemPrompt: () => loadSystemPrompt(paths, h.root),
     emit: (_sessionId, event) => events.push(event),
     definitionsChanged: () => undefined,

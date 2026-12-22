@@ -14,6 +14,9 @@ coverage
 # Screenshots from scripts/look.mjs
 .look/
 
+# Throwaway designs and reports
+mockups/
+
 # Local browser-mode URL with its token
 .look-url
 *.tsbuildinfo

@@ -5,8 +5,8 @@ import { cn } from '@renderer/lib/utils'
 import { onlySaved, setBoardView, shiftDay, useBoardView } from './useBoardView'
 
 /**
- * ‹ day › in the Board's title bar. A past day shows read only, with today's
- * rules or as it was; today is the live board.
+ * ‹ day › in the Board's title bar. A past day shows read only, as it was
+ * or with today's rules; today is the live board.
  */
 export function DayPicker({ today }: { today: string }): React.JSX.Element {
   const { day, mode } = useBoardView()
@@ -58,6 +58,13 @@ export function DayPicker({ today }: { today: string }): React.JSX.Element {
             className="ml-1 flex rounded-md border p-px"
           >
             <ModeButton
+              pressed={savedOnly || mode === 'saved'}
+              title="The board saved that day"
+              onClick={() => setBoardView({ mode: 'saved' })}
+            >
+              As it was
+            </ModeButton>
+            <ModeButton
               pressed={!savedOnly && mode === 'replay'}
               disabled={savedOnly}
               title={
@@ -68,13 +75,6 @@ export function DayPicker({ today }: { today: string }): React.JSX.Element {
               onClick={() => setBoardView({ mode: 'replay' })}
             >
               Today&apos;s rules
-            </ModeButton>
-            <ModeButton
-              pressed={savedOnly || mode === 'saved'}
-              title="The board saved that day"
-              onClick={() => setBoardView({ mode: 'saved' })}
-            >
-              As it was
             </ModeButton>
           </div>
         </>

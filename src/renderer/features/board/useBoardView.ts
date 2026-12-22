@@ -18,11 +18,13 @@ export interface BoardView {
 }
 
 // The day picker sits in the title bar, apart from the columns and the sidebar, so they meet here.
-let view: BoardView = { day: null, mode: 'replay' }
+// The saved board is the default because it shows at once; a replay can take seconds.
+let view: BoardView = { day: null, mode: 'saved' }
 const listeners = new Set<() => void>()
 
+/** Going back to today also goes back to the default way to show a past day. */
 export function setBoardView(next: Partial<BoardView>): void {
-  view = { ...view, ...next }
+  view = { ...view, ...(next.day === null && { mode: 'saved' }), ...next }
   for (const listener of [...listeners]) listener()
 }
 
@@ -149,5 +151,5 @@ export function shiftDay(day: string, days: number): string {
 export function resetBoardView(): void {
   loaded.clear()
   loading.clear()
-  setBoardView({ day: null, mode: 'replay' })
+  setBoardView({ day: null })
 }

@@ -2,6 +2,9 @@ import { useState } from 'react'
 import { dayRange, type AnalyticsDay } from '@shared/board'
 import { activityLevel, daySummary } from './analyticsModel'
 
+// Made once: a new formatter for each date is slow enough to feel in a long list.
+const MONTH = new Intl.DateTimeFormat('en-GB', { month: 'short' })
+
 const LEVEL_COLOURS = [
   'var(--idle)',
   'color-mix(in srgb, var(--success) 28%, transparent)',
@@ -29,8 +32,7 @@ export function YearGrid({
   const weeks: AnalyticsDay[][] = []
   for (let index = 0; index < days.length; index += 7) weeks.push(days.slice(index, index + 7))
   const columns = `repeat(${weeks.length}, minmax(0, 1fr))`
-  const monthOf = (day: string): string =>
-    new Date(dayRange(day).start).toLocaleDateString('en-GB', { month: 'short' })
+  const monthOf = (day: string): string => MONTH.format(new Date(dayRange(day).start))
 
   return (
     <div>

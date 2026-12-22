@@ -384,7 +384,7 @@ export class BuilderService {
     this.session(sessionId).run?.cancel()
   }
 
-  /** Validates, rebuilds CATALOG.md and commits the changed sources and routines. */
+  /** Validates and commits the changed sources and routines, then rebuilds CATALOG.md. */
   async save(sessionId: string): Promise<BuilderSaveResult> {
     const session = this.session(sessionId)
     if (session.turn) throw new Error('Wait for the builder to finish first')
@@ -448,9 +448,10 @@ export class BuilderService {
     const problems = await validateDefinitions(repo.root, changes)
     if (problems.length > 0) return { ok: false, problems }
     const message = commitMessage(changes)
-    // The catalog only helps the builder chat; an old one must not block a save.
-    await this.options.rebuildCatalog().catch(() => undefined)
     const committed = await repo.commitDefinitions(message)
+    // Not awaited: it checks every MCP server, which can take many seconds. The catalog only helps
+    // the builder chat, which makes its own first; this one goes into the next commit.
+    void this.options.rebuildCatalog().catch(() => undefined)
     // A commit changes no file, but it turns a draft into a saved routine.
     if (committed) this.options.definitionsChanged()
     return { ok: true, committed, message }

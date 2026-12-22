@@ -42,6 +42,8 @@ export interface InteractiveWatcherOptions {
 export class InteractiveWatcher {
   private readonly misses = new Map<string, number>()
   private chain: Promise<void> = Promise.resolve()
+  /** A look for files that waits for its turn. It will see every file written until it starts. */
+  private filesQueued: Promise<void> | null = null
   private timer: unknown
   private stopWatch?: () => void
 
@@ -75,12 +77,16 @@ export class InteractiveWatcher {
    * can't count as two pane checks in a row.
    */
   check(options: { panes: boolean } = { panes: true }): Promise<void> {
+    // Each check reads every run, so a burst of file events shares one.
+    if (!options.panes && this.filesQueued) return this.filesQueued
     // One check at a time, so a step is never finished twice.
-    this.chain = this.chain.then(() =>
-      this.checkAll(options.panes).catch((error: unknown) =>
+    this.chain = this.chain.then(() => {
+      if (!options.panes) this.filesQueued = null
+      return this.checkAll(options.panes).catch((error: unknown) =>
         console.error('Could not check interactive steps', error)
       )
-    )
+    })
+    if (!options.panes) this.filesQueued = this.chain
     return this.chain
   }
 

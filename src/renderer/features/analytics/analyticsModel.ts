@@ -176,13 +176,16 @@ export function yearRange(today: string): { from: string; to: string } {
   return { from: localDay(year, month, date - 52 * 7), to: today }
 }
 
+// Made once: a new formatter for each date is slow enough to feel in a long list.
+const SHORT_DAY = new Intl.DateTimeFormat('en-GB', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short'
+})
+
 /** e.g. "Thu 27 Nov". */
 export function shortDayName(day: string): string {
-  return new Date(dayRange(day).start).toLocaleDateString('en-GB', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short'
-  })
+  return SHORT_DAY.format(new Date(dayRange(day).start))
 }
 
 export function seriesOf(day: AnalyticsDay, series: Series): AnalyticsTime[] {

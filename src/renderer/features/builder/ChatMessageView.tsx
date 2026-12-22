@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import {
   ChevronRight,
   CircleAlert,
@@ -108,7 +108,12 @@ function ToolLine({ tools }: { tools: ToolCall[] }): React.JSX.Element {
   )
 }
 
-export function ChatMessageView({ message }: { message: ChatMessage }): React.JSX.Element | null {
+/** Drawn again only when its message changes, so a long chat stays quick. */
+export const ChatMessageView = memo(function ChatMessageView({
+  message
+}: {
+  message: ChatMessage
+}): React.JSX.Element | null {
   switch (message.kind) {
     case 'user':
       return (
@@ -194,7 +199,7 @@ export function ChatMessageView({ message }: { message: ChatMessage }): React.JS
         </p>
       )
   }
-}
+})
 
 function describeChanges(changes: { kind: string; id: string }[]): string {
   return changes.map((c) => `${c.kind} ${c.id}`).join(', ')
