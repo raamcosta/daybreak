@@ -18,7 +18,8 @@ import type { ShellLike } from '../main/app/ipc'
 import type { BoardHost } from '../main/board'
 import { execFileRunner, type CommandRunner, type TerminalDeps } from '../main/terminal'
 import type { ClaudeEnvironment } from '../main/pipeline'
-import { wireApp, type AppPaths, type WiredApp } from '../main/wiring'
+import type { AppPaths } from '../main/appFiles'
+import { wireApp, type WiredApp } from '../main/wiring'
 import {
   appVersion,
   demoCommandRunner,

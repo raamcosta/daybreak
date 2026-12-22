@@ -5,6 +5,9 @@ import eslintPluginReact from 'eslint-plugin-react'
 import eslintPluginReactHooks from 'eslint-plugin-react-hooks'
 import eslintPluginReactRefresh from 'eslint-plugin-react-refresh'
 
+const APP_FILES_MESSAGE =
+  'Add the file to APP_FILES in src/main/appFiles.ts and use appFile(), so it is also in the built app. For a file only dev uses, use devFile().'
+
 export default defineConfig(
   {
     ignores: [
@@ -44,6 +47,32 @@ export default defineConfig(
       '@typescript-eslint/explicit-function-return-type': 'off',
       'react-refresh/only-export-components': 'off'
     }
+  },
+  {
+    // A path built by hand works in dev but breaks in the built app when the file isn't packed.
+    files: ['src/main/**/*.ts'],
+    ignores: ['src/main/appFiles.ts', '**/*.test.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'MemberExpression[property.name=/^(getAppPath|appPath|resourcesPath)$/], ObjectPattern > Property[key.name=/^(getAppPath|appPath|resourcesPath)$/]',
+          message: APP_FILES_MESSAGE
+        },
+        { selector: 'MetaProperty', message: APP_FILES_MESSAGE }
+      ],
+      'no-restricted-globals': [
+        'error',
+        { name: '__dirname', message: APP_FILES_MESSAGE },
+        { name: '__filename', message: APP_FILES_MESSAGE }
+      ]
+    }
+  },
+  {
+    // Windows load the built page and preload, which sit next to the main code.
+    files: ['src/main/window.ts', 'src/main/board/inspectorWindow.ts'],
+    rules: { 'no-restricted-globals': 'off' }
   },
   {
     // Plain scripts run outside the build (Node hooks, the view SDK, scripts/), so there are no types to declare.

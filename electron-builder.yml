@@ -8,7 +8,6 @@ files:
   - out/main/**
   - out/preload/**
   - out/renderer/**
-  - resources/icon.png
   - LICENSE.md
 extraResources:
   - from: resources/claude-guard.mjs

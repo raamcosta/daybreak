@@ -20,7 +20,6 @@ import {
 import { HELPER_FLAGS, parseHelperLine, type HelperLine } from './protocol'
 
 export {
-  HELPER_NAME,
   buildDevHelper,
   helperPath,
   spawnHelper,
@@ -267,6 +266,6 @@ export const macCollector: CollectorFactory = (env) =>
   createMacCollector({
     path: helperPath(env.app),
     spawn: spawnHelper,
-    prepare: env.app.isPackaged ? null : () => buildDevHelper(env.app.appPath),
+    prepare: env.app.isPackaged ? null : () => buildDevHelper(env.app),
     frontmost: frontmostAppFor(env)
   })

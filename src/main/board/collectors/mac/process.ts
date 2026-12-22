@@ -1,9 +1,6 @@
 import { execFile, spawn } from 'node:child_process'
-import { join } from 'node:path'
 import { createInterface } from 'node:readline'
-import type { CollectorEnv } from '..'
-
-export const HELPER_NAME = 'daybreak-activity-helper'
+import { appFile, devFile, type AppPaths } from '../../../appFiles'
 
 /** A running helper, as the collector sees it. Tests pass a fake. */
 export interface HelperProcess {
@@ -19,11 +16,8 @@ export interface HelperProcess {
 
 export type SpawnHelper = (path: string, args: string[]) => HelperProcess
 
-/** Where the helper is: in the app's Resources when packaged, else in the dev build folder. */
-export function helperPath(app: CollectorEnv['app']): string {
-  return app.isPackaged
-    ? join(app.resourcesPath, HELPER_NAME)
-    : join(app.appPath, 'native', 'activity-helper', 'build', HELPER_NAME)
+export function helperPath(app: AppPaths): string {
+  return appFile(app, 'activityHelper')
 }
 
 let building: Promise<void> | null = null
@@ -33,19 +27,19 @@ let building: Promise<void> | null = null
  * with the build output. The Mac and calendar inputs both run the helper, so
  * a build already running is shared.
  */
-export function buildDevHelper(appPath: string): Promise<void> {
-  building ??= runBuild(appPath).finally(() => {
+export function buildDevHelper(app: AppPaths): Promise<void> {
+  building ??= runBuild(app).finally(() => {
     building = null
   })
   return building
 }
 
-function runBuild(appPath: string): Promise<void> {
+function runBuild(app: AppPaths): Promise<void> {
   return new Promise((resolve, reject) => {
     execFile(
-      join(appPath, 'scripts', 'build-activity-helper.sh'),
+      devFile(app, 'scripts/build-activity-helper.sh'),
       [],
-      { cwd: appPath, timeout: 120_000 },
+      { timeout: 120_000 },
       (error, _stdout, stderr) => {
         if (error)
           reject(
