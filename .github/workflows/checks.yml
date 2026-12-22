@@ -25,7 +25,8 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      # Newer npm versions refuse a lockfile written by this one, over optional packages it leaves out.
+      - run: npx --yes npm@11.6.0 ci
       - run: npm run typecheck
       - run: npm run lint
         if: ${{ !cancelled() }}

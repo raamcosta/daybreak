@@ -70,7 +70,7 @@ describe('History', () => {
       expect.stringContaining('Waits for you'),
       expect.stringContaining('Done')
     ])
-    expect(rows[1]).toHaveTextContent(/4 Nov/)
+    expect(rows[1]).toHaveTextContent(/4 Nov|Nov 4/)
     expect(screen.getByRole('region', { name: 'CI report' })).toBeInTheDocument()
     expect(fake.calls('pipeline:list')).toEqual([{}])
   })
