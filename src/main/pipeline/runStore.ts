@@ -98,8 +98,8 @@ export class RunStore {
 
   /** Every run folder with a run.json, newest first. Optionally only one routine's. */
   async list(routineId?: string): Promise<RunRef[]> {
-    const refs: RunRef[] = []
-    for (const date of await folders(this.runsRoot)) {
+    const days = await mapSome(await folders(this.runsRoot), async (date) => {
+      const refs: RunRef[] = []
       const routines = routineId ? [routineId] : await folders(join(this.runsRoot, date))
       for (const r of routines) {
         for (const runId of await folders(join(this.runsRoot, date, r))) {
@@ -107,9 +107,24 @@ export class RunStore {
           if (parsed.success) refs.push(parsed.data)
         }
       }
-    }
-    return refs.sort((a, b) => b.date.localeCompare(a.date) || b.runId.localeCompare(a.runId))
+      return refs
+    })
+    return days
+      .flat()
+      .sort((a, b) => b.date.localeCompare(a.date) || b.runId.localeCompare(a.runId))
   }
+}
+
+/** How many runs are read at once: enough to be quick, few enough to never run out of open files. */
+export const READ_AT_ONCE = 16
+
+/** Like `Promise.all` over a map, a few at a time. The results keep the order of `items`. */
+export async function mapSome<T, R>(items: T[], work: (item: T) => Promise<R>): Promise<R[]> {
+  const results: R[] = []
+  for (let from = 0; from < items.length; from += READ_AT_ONCE) {
+    results.push(...(await Promise.all(items.slice(from, from + READ_AT_ONCE).map(work))))
+  }
+  return results
 }
 
 const ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789'

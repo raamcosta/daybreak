@@ -54,7 +54,7 @@ import {
   type SourceAsk
 } from './prompts'
 import { RunQueue, type RunInfo } from './queue'
-import { RunStore, refText, type RunSnapshot } from './runStore'
+import { READ_AT_ONCE, RunStore, mapSome, refText, type RunSnapshot } from './runStore'
 
 export interface PipelineOptions {
   repo: RoutinesRepo
@@ -431,14 +431,24 @@ export class Pipeline {
   async list(filter: RunFilter = {}): Promise<Loaded<Run>> {
     const { routineId, states, limit } = RunFilter.parse(filter)
     const result: Loaded<Run> = { entries: [], errors: [] }
-    for (const ref of await this.store.list(routineId)) {
-      if (limit !== undefined && result.entries.length >= limit) break
-      try {
-        const file = await this.readFile(ref)
-        if (states && !states.includes(file.state)) continue
-        result.entries.push(await this.toRun(ref, file))
-      } catch (error) {
-        result.errors.push(loadError(ref, this.store.runDir(ref), error))
+    const refs = await this.store.list(routineId)
+    // A few at a time: one after another gets slow as the history grows.
+    for (let from = 0; from < refs.length; from += READ_AT_ONCE) {
+      const read = await mapSome(refs.slice(from, from + READ_AT_ONCE), async (ref) => {
+        try {
+          const file = await this.readFile(ref)
+          return states && !states.includes(file.state)
+            ? null
+            : { run: await this.toRun(ref, file) }
+        } catch (error) {
+          return { error: loadError(ref, this.store.runDir(ref), error) }
+        }
+      })
+      for (const each of read) {
+        if (limit !== undefined && result.entries.length >= limit) return result
+        if (!each) continue
+        if (each.run) result.entries.push(each.run)
+        else if (each.error) result.errors.push(each.error)
       }
     }
     return result
@@ -493,8 +503,11 @@ export class Pipeline {
   /** Interactive steps still going on in herdr tabs. */
   async listInteractive(): Promise<{ ref: RunRef; stepId: string; paneId: string }[]> {
     const found: { ref: RunRef; stepId: string; paneId: string }[] = []
-    for (const ref of await this.store.list()) {
-      const file = await this.store.read(ref).catch(() => undefined)
+    const runs = await mapSome(await this.store.list(), async (ref) => ({
+      ref,
+      file: await this.store.read(ref).catch(() => undefined)
+    }))
+    for (const { ref, file } of runs) {
       if (!file || ['done', 'dismissed', 'replaced'].includes(file.state)) continue
       for (const [stepId, step] of Object.entries(file.steps)) {
         if (step.state === 'running' && step.interactive) {

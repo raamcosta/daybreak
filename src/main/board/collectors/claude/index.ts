@@ -69,6 +69,8 @@ export class ClaudeSessionsCollector implements Collector {
   private readonly tracked = new Map<string, Tracked>()
   private readonly missing = new Set<string>()
   private readonly roots = new Map<string, Promise<string | null>>()
+  /** The first reads, one after another. */
+  private firstReads: Promise<void> = Promise.resolve()
   private offAdd: (() => void) | null = null
   private retryTimer: unknown
   private lastEventAt: number | null = null
@@ -189,7 +191,7 @@ export class ClaudeSessionsCollector implements Collector {
       return
     }
     tracked.busy = true
-    void this.readNew(tracked)
+    void this.readInTurn(tracked)
       .catch((error: unknown) => {
         this.ctx?.log.warn(`Could not read the transcript of session ${tracked.sessionId}`, error)
       })
@@ -200,6 +202,19 @@ export class ClaudeSessionsCollector implements Collector {
           this.read(tracked)
         }
       })
+  }
+
+  /**
+   * A first read can be megabytes, and at launch every open session has one. Done together they
+   * freeze the app, so they take turns, with room for other work in between.
+   */
+  private readInTurn(tracked: Tracked): Promise<void> {
+    if (tracked.offset > 0) return this.readNew(tracked)
+    const turn = this.firstReads.then(() => (this.ctx ? this.readNew(tracked) : undefined))
+    this.firstReads = turn
+      .catch(() => {})
+      .then(() => new Promise<void>((resolve) => setImmediate(resolve)))
+    return turn
   }
 
   private async readNew(tracked: Tracked): Promise<void> {

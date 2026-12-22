@@ -251,17 +251,19 @@ export class Goals {
     if (!map) return
     let changed = false
     const open = new Map(this.store.openCards().map((card) => [card.id, card]))
+    let candidates = [...open.values()]
     for (const [goal, entry] of Object.entries(map)) {
       if (entry.joined) continue
       const card = open.get(entry.cardId)
       if (!card || !this.untouched(card)) continue
-      const work = this.workFor(card.title, map)
+      const work = this.workFor(card.title, map, candidates)
       if (!work) continue
       const merged = this.store.mergeCards(card.id, work.id, {
         actor: 'rules',
         reason: `Joined the goal "${card.title}" in today's journal note`
       })
       if (!merged.ok) continue
+      candidates = this.store.openCards()
       map[goal] = { ...entry, cardId: work.id, joined: true }
       changed = true
     }
@@ -269,15 +271,17 @@ export class Goals {
   }
 
   /** The one open card, not a goal's own, that is clearly this goal's work. */
-  private workFor(text: string, map: GoalCards): Card | null {
+  private workFor(
+    text: string,
+    map: GoalCards,
+    open: Card[] = this.store.openCards()
+  ): Card | null {
     const goalCards = new Set(
       Object.values(map)
         .filter((entry) => !entry.joined)
         .map((entry) => entry.cardId)
     )
-    const candidates = this.store
-      .openCards()
-      .filter((card) => !goalCards.has(card.id) && !card.isAsk)
+    const candidates = open.filter((card) => !goalCards.has(card.id) && !card.isAsk)
     const tickets = this.tickets.keysIn(text)
     if (tickets.length > 0) {
       const byTicket = candidates.filter((card) => tickets.some((key) => card.links.includes(key)))

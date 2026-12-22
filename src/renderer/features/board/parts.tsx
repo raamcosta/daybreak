@@ -54,7 +54,8 @@ export function Spinner(): React.JSX.Element {
   return (
     <span
       aria-hidden
-      className="size-2.5 shrink-0 animate-spin rounded-full border-[1.5px] border-agent-tint border-t-agent"
+      // In steps: a smooth turn redraws the window on every frame, for as long as an agent works.
+      className="size-2.5 shrink-0 animate-spin [animation-timing-function:steps(12)] rounded-full border-[1.5px] border-agent-tint border-t-agent"
     />
   )
 }

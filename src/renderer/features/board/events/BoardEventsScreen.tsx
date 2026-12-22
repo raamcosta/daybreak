@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { memo, useEffect, useMemo, useState } from 'react'
 import { ChevronDown, ChevronRight, Pause, Play, Search } from 'lucide-react'
 import type {
   BoardApi,
@@ -35,7 +35,6 @@ const SHOWN = 400
  */
 export function BoardEventsScreen({ api }: { api: BoardApi }): React.JSX.Element {
   const { state, error } = useBoardEvents(api)
-  const now = useSecondTick()
   // While paused the lists stay as they were; the thinking panel stays live.
   const [frozen, setFrozen] = useState<InspectState | null>(null)
   const [tab, setTab] = useState<'events' | 'decisions' | 'claude'>('events')
@@ -76,7 +75,7 @@ export function BoardEventsScreen({ api }: { api: BoardApi }): React.JSX.Element
           {frozen ? 'Resume' : 'Pause'}
         </Button>
       </header>
-      <ThinkingPanel thinking={state.thinking} reasoner={state.reasoner} now={now} />
+      <ThinkingPanel thinking={state.thinking} reasoner={state.reasoner} />
       <div role="tablist" className="flex gap-1 border-b px-3 pt-2">
         <TabButton selected={tab === 'events'} onClick={() => setTab('events')}>
           Events {shown.events.length}
@@ -124,13 +123,13 @@ function TabButton({
 
 function ThinkingPanel({
   thinking,
-  reasoner,
-  now
+  reasoner
 }: {
   thinking: BoardThinking | null
   reasoner: ReasonerRun | null
-  now: number
 }): React.JSX.Element {
+  // Here and not in the screen, so the long lists don't draw again every second.
+  const now = useSecondTick()
   if (!thinking) {
     return (
       <div
@@ -391,7 +390,7 @@ function EventList({ events }: { events: BoardEvent[] }): React.JSX.Element {
   )
 }
 
-function EventRow({ event }: { event: BoardEvent }): React.JSX.Element {
+const EventRow = memo(function EventRow({ event }: { event: BoardEvent }): React.JSX.Element {
   const [open, setOpen] = useState(false)
   const Chevron = open ? ChevronDown : ChevronRight
   return (
@@ -425,7 +424,7 @@ function EventRow({ event }: { event: BoardEvent }): React.JSX.Element {
       )}
     </li>
   )
-}
+})
 
 // ---------- Decisions: the cards' trail ----------
 
@@ -484,13 +483,16 @@ function useSecondTick(): number {
   return now
 }
 
+// Made once: a new formatter for each date is slow enough to feel in a long list.
+const CLOCK = new Intl.DateTimeFormat([], {
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hour12: false
+})
+
 function clock(ms: number): string {
-  return new Date(ms).toLocaleTimeString([], {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false
-  })
+  return CLOCK.format(new Date(ms))
 }
 
 function seconds(ms: number): string {

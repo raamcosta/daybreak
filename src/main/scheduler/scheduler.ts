@@ -62,8 +62,10 @@ export class Scheduler {
   async status(): Promise<SchedulerStatus> {
     const now = this.options.now()
     const { entries } = await this.options.repo.listPipelineRoutines()
-    const saved = await this.options.repo.savedRoutineIds()
-    const edited = await this.options.repo.editedRoutineIds()
+    const [saved, edited] = await Promise.all([
+      this.options.repo.savedRoutineIds(),
+      this.options.repo.editedRoutineIds()
+    ])
     const lastCompleted = this.options.store.lastCompleted()
     const routines: SchedulerStatus['routines'] = {}
     for (const routine of entries) {

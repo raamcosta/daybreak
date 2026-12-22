@@ -175,10 +175,20 @@ function thingCount(count: number): string {
   return count === 1 ? '1 thing to approve' : `${count} things to approve`
 }
 
+// Made once: a new formatter for each date is slow enough to feel in a long list.
+const CLOCK = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit' })
+const DAY = new Intl.DateTimeFormat([], { weekday: 'short', day: 'numeric', month: 'short' })
+const DAY_AND_YEAR = new Intl.DateTimeFormat([], {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric'
+})
+
 export function formatClock(iso: string): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  return CLOCK.format(date)
 }
 
 export function localDay(date: Date): string {
@@ -191,11 +201,6 @@ export function formatWhen(iso: string, now: Date): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''
   if (localDay(date) === localDay(now)) return formatClock(iso)
-  const day = date.toLocaleDateString([], {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: date.getFullYear() === now.getFullYear() ? undefined : 'numeric'
-  })
-  return `${day}, ${formatClock(iso)}`
+  const format = date.getFullYear() === now.getFullYear() ? DAY : DAY_AND_YEAR
+  return `${format.format(date)}, ${formatClock(iso)}`
 }

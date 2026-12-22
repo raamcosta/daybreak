@@ -27,7 +27,7 @@ import { BoardColumns } from './BoardColumns'
 import { formatAgo, formatClock, samePlace, type Place } from './boardModel'
 import { CardDetail, type CardActions } from './CardDetail'
 import { DayPicker } from './DayPicker'
-import { DayRibbon } from './DayRibbon'
+import { DayRibbon, type LinkTime } from './DayRibbon'
 import { TopicBar } from './TopicBar'
 import { openBoardEvents } from './events/openBoardEvents'
 import { toast } from 'sonner'
@@ -52,8 +52,11 @@ const DETAIL_SIZE: PaneSize = {
 export function BoardScreen(): React.JSX.Element {
   const { snapshot, error, api, now, past } = useViewedBoard()
   useRefreshOnFocus(api)
+  const canRebuild = past?.mode === 'saved' && past.result?.canReplay
   const waiting = past?.result
-    ? (past.result.message ?? 'Nothing to show for this day.')
+    ? canRebuild
+      ? 'Nothing was saved that day. Pick "Today\'s rules" above to rebuild it from its events.'
+      : (past.result.message ?? 'Nothing to show for this day.')
     : past?.mode === 'replay'
       ? 'Replaying the day…'
       : 'Loading…'
@@ -101,6 +104,23 @@ function BoardBody({
       setTab('board')
       setTimeout(requestAddTask)
     }, [tab])
+  )
+
+  // Kept the same between renders, so picking a card doesn't draw the ribbon again.
+  const linkTime = useCallback<LinkTime>(
+    async (span, target) => {
+      const spanId = span.id
+      if (target === 'off') {
+        await attempt('Could not take the time off the task', () => api.unlinkTime({ spanId }))
+      } else if (target === 'away') {
+        await attempt('Could not mark the time as away', () => api.markAway({ spanId }))
+      } else {
+        await attempt('Could not put the time on the task', () =>
+          api.linkTime({ spanId, ...target })
+        )
+      }
+    },
+    [api]
   )
 
   if (snapshot.health.state === 'error') {
@@ -216,28 +236,7 @@ function BoardBody({
           </p>
         </div>
       ) : (
-        <DayRibbon
-          snapshot={snapshot}
-          now={now}
-          onLinkTime={
-            readOnly
-              ? undefined
-              : async (span, target) => {
-                  const spanId = span.id
-                  if (target === 'off') {
-                    await attempt('Could not take the time off the task', () =>
-                      api.unlinkTime({ spanId })
-                    )
-                  } else if (target === 'away') {
-                    await attempt('Could not mark the time as away', () => api.markAway({ spanId }))
-                  } else {
-                    await attempt('Could not put the time on the task', () =>
-                      api.linkTime({ spanId, ...target })
-                    )
-                  }
-                }
-          }
-        />
+        <DayRibbon snapshot={snapshot} now={now} onLinkTime={readOnly ? undefined : linkTime} />
       )}
       <TopicBar
         snapshot={snapshot}

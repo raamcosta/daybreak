@@ -66,7 +66,7 @@ function renderBoard(): void {
 }
 
 describe('the day picker', () => {
-  it("shows a past day read only, replayed with today's rules, and goes back to today", async () => {
+  it('shows a past day read only, as it was saved, and goes back to today', async () => {
     renderBoard()
     expect(await screen.findByRole('article', { name: 'Live card' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'The day after' })).toBeDisabled()
@@ -74,23 +74,23 @@ describe('the day picker', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'The day before' }))
 
-    const replayed = await screen.findByRole('article', { name: 'Replayed card' })
-    expect(fake.calls('board:pastDay')).toEqual([{ date: YESTERDAY, mode: 'replay' }])
+    const saved = await screen.findByRole('article', { name: 'Saved card' })
+    expect(fake.calls('board:pastDay')).toEqual([{ date: YESTERDAY, mode: 'saved' }])
     expect(screen.queryByRole('article', { name: 'Live card' })).not.toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent("replayed with today's rules")
-    expect(screen.getByRole('button', { name: "Today's rules" })).toHaveAttribute(
+    expect(screen.getByRole('status')).toHaveTextContent('as it was saved that day')
+    expect(screen.getByRole('button', { name: 'As it was' })).toHaveAttribute(
       'aria-pressed',
       'true'
     )
     // Read only: nothing to drag, no ask buttons, no Add task or Refresh.
-    expect(replayed).not.toHaveAttribute('draggable', 'true')
+    expect(saved).not.toHaveAttribute('draggable', 'true')
     const ask = screen.getByRole('article', { name: 'An old ask' })
     expect(within(ask).queryByRole('button', { name: 'Keep' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Add task/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Check for new data now' })).not.toBeInTheDocument()
 
-    fireEvent.click(replayed)
-    const details = screen.getByRole('complementary', { name: 'Details of Replayed card' })
+    fireEvent.click(saved)
+    const details = screen.getByRole('complementary', { name: 'Details of Saved card' })
     expect(within(details).queryByRole('button', { name: 'Mark done' })).not.toBeInTheDocument()
     expect(within(details).queryByRole('button', { name: /Rename/ })).not.toBeInTheDocument()
     expect(within(details).queryByLabelText('Add a link')).not.toBeVisible()
@@ -126,8 +126,8 @@ describe('the day picker', () => {
     renderBoard()
     await screen.findByRole('article', { name: 'Live card' })
     fireEvent.click(screen.getByRole('button', { name: 'The day before' }))
-    fireEvent.click(await screen.findByRole('article', { name: 'Replayed card' }))
-    const details = screen.getByRole('complementary', { name: 'Details of Replayed card' })
+    fireEvent.click(await screen.findByRole('article', { name: 'Saved card' }))
+    const details = screen.getByRole('complementary', { name: 'Details of Saved card' })
 
     fireEvent.click(within(details).getByRole('button', { name: 'Claude · Open one in "review"' }))
     fireEvent.click(within(details).getByRole('button', { name: 'Claude · Closed one' }))
@@ -139,17 +139,21 @@ describe('the day picker', () => {
     expect(within(details).queryByRole('button', { name: /^Unlink/ })).toBeNull()
   })
 
-  it('switches to the board as it was saved', async () => {
+  it("switches to today's rules, until I go back to today", async () => {
     renderBoard()
     await screen.findByRole('article', { name: 'Live card' })
     fireEvent.click(screen.getByRole('button', { name: 'The day before' }))
-    await screen.findByRole('article', { name: 'Replayed card' })
+    await screen.findByRole('article', { name: 'Saved card' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'As it was' }))
+    fireEvent.click(screen.getByRole('button', { name: "Today's rules" }))
 
+    expect(await screen.findByRole('article', { name: 'Replayed card' })).toBeInTheDocument()
+    expect(fake.calls('board:pastDay').at(-1)).toEqual({ date: YESTERDAY, mode: 'replay' })
+    expect(screen.getByRole('status')).toHaveTextContent("replayed with today's rules")
+
+    fireEvent.click(screen.getByRole('button', { name: 'Today' }))
+    fireEvent.click(screen.getByRole('button', { name: 'The day before' }))
     expect(await screen.findByRole('article', { name: 'Saved card' })).toBeInTheDocument()
-    expect(fake.calls('board:pastDay').at(-1)).toEqual({ date: YESTERDAY, mode: 'saved' })
-    expect(screen.getByRole('status')).toHaveTextContent('as it was saved that day')
   })
 
   it('only offers "As it was" for a day older than six months', async () => {
@@ -180,10 +184,13 @@ describe('the day picker', () => {
     await screen.findByRole('article', { name: 'Live card' })
     fireEvent.click(screen.getByRole('button', { name: 'The day before' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent(
+    expect(
+      await screen.findByText(/Nothing was saved that day. Pick "Today's rules"/)
+    ).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: "Today's rules" }))
+    await screen.findByRole('article', { name: 'Replayed card' })
+    expect(screen.getByRole('status')).toHaveTextContent(
       '1 change by you or the AI no longer fit any card'
     )
-    fireEvent.click(screen.getByRole('button', { name: 'As it was' }))
-    expect(await screen.findByText('Nothing was saved that day')).toBeInTheDocument()
   })
 })
