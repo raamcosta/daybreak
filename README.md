@@ -81,3 +81,17 @@ On macOS, `npm install` also renames the dev copy of Electron to Daybreak.app an
 - `src/preload/` — the bridge that exposes `window.daybreak` to the page.
 - `src/renderer/` — the React app. `components/ui/` holds shadcn components, `features/` holds screens.
 - `src/shared/` — types used by both sides, including the IPC channel list in `src/shared/ipc.ts`.
+
+## Contributing
+
+Changes go through pull requests to `main`:
+
+1. Make a branch and commit your change.
+2. Run `npm run typecheck`, `npm run lint` and `npm test`. All three must pass.
+3. Open a pull request. It needs one approval before it can merge, and it merges as one squashed commit.
+
+If you use Claude Code here, it follows `CLAUDE.md`: anything you can do in the app should also work from the `daybreak` command line.
+
+## License
+
+[MIT](LICENSE.md)

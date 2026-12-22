@@ -8,6 +8,7 @@
     "node": ">=22.5"
   },
   "author": "Rafael Costa",
+  "license": "MIT",
   "scripts": {
     "dev": "electron-vite dev",
     "build": "npm run typecheck && electron-vite build",
