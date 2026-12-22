@@ -1,0 +1,139 @@
+import { describe, expect, it } from 'vitest'
+import {
+  DEFAULT_BOARD_SETTINGS,
+  linkKey,
+  type BoardSnapshot,
+  type Card,
+  type LinkInfo
+} from '@shared/board'
+import {
+  formatWhen,
+  herdrTab,
+  labelTimes,
+  linkRows,
+  linkView,
+  linkViews,
+  rowKindName
+} from './boardModel'
+
+describe('times in a card', () => {
+  it('shows the day for a move on another day than the board', () => {
+    const friday = new Date(2026, 10, 27, 13, 5).getTime()
+    expect(formatWhen(friday, '2026-11-27')).toBe('13:05')
+    expect(formatWhen(friday, '2026-11-30')).toBe('Fri 27 Nov 13:05')
+  })
+
+  it('names a meeting link by its meeting and day', () => {
+    const key = linkKey.meeting('Team retro #2', '2026-11-27')
+    expect(linkView(key, undefined).label).toBe('Team retro #2 · Fri 27 Nov')
+  })
+})
+
+describe('herdr links of a card', () => {
+  const pane = (tabId: string): LinkInfo['pane'] => ({
+    workspaceId: 'w1',
+    tabId,
+    tab: `tab ${tabId}`,
+    name: null,
+    status: 'idle'
+  })
+  const info = (key: string, tabId: string): LinkInfo => ({
+    key,
+    title: null,
+    url: null,
+    state: null,
+    tone: 'neutral',
+    quote: null,
+    pane: pane(tabId),
+    resumable: false
+  })
+  const session = linkKey.claudeSession('s1')
+  const samePane = linkKey.herdrPane('p1')
+  const otherPane = linkKey.herdrPane('p2')
+
+  it('leaves out a pane a Claude link of the card opens, and keeps the others', () => {
+    const snapshot = {
+      links: [info(session, 't1'), info(samePane, 't1'), info(otherPane, 't2')]
+    } as BoardSnapshot
+    const card = { links: [samePane, session, otherPane] } as Card
+    const links = linkViews(snapshot, card)
+
+    expect(links.map((link) => link.key)).toEqual([session, otherPane])
+    expect(herdrTab(links)).toBe('tab t1')
+  })
+
+  it('says where it is open by the name I gave the pane, else by its tab', () => {
+    const named: LinkInfo = { ...info(session, 't1'), pane: { ...pane('t1')!, name: 'unit tests' } }
+    expect(linkView(session, named).where).toBe('unit tests')
+    expect(linkView(session, info(session, 't1')).where).toBe('tab t1')
+  })
+
+  it('leaves out a pane that is not open, but keeps a Claude session that is not', () => {
+    const card = { links: [samePane, session] } as Card
+    expect(
+      linkViews({ links: [] } as unknown as BoardSnapshot, card).map((link) => link.key)
+    ).toEqual([session])
+  })
+})
+
+describe('time by label', () => {
+  const context = (bundleId: string): NonNullable<BoardSnapshot['now']>['context'] => ({
+    app: { bundleId, name: bundleId },
+    windowTitle: null,
+    herdr: null,
+    repo: null,
+    chrome: null,
+    private: false
+  })
+  const snapshot = (bundleId: string): BoardSnapshot =>
+    ({
+      at: 1_000,
+      cards: [],
+      timeByLabel: [{ label: 'no-card', ms: 60_000 }],
+      now: { context: context(bundleId), label: 'x', kind: 'me', cardId: null, since: 0 },
+      settings: { ...DEFAULT_BOARD_SETTINGS, workApps: ['com.tinyspeck.slackmacgap'] }
+    }) as unknown as BoardSnapshot
+
+  it('runs on what I am on now as work when it is a work app, and as unknown otherwise', () => {
+    expect(labelTimes(snapshot('com.tinyspeck.slackmacgap'), 61_000)).toEqual([
+      { key: 'work-no-card', name: 'Work, not linked to a task', ms: 60_000 },
+      { key: 'no-card', name: 'Not linked to a task', ms: 60_000 }
+    ])
+    expect(labelTimes(snapshot('com.spotify.client'), 61_000)).toEqual([
+      { key: 'no-card', name: 'Not linked to a task', ms: 120_000 }
+    ])
+  })
+})
+
+describe('links grouped by kind', () => {
+  it('lists all links of one kind together, each kind in order of linking within it', () => {
+    const keys = [
+      linkKey.claudeSession('s1'),
+      linkKey.branch('/repo', 'fix/a'),
+      linkKey.claudeSession('s2'),
+      linkKey.slack('https://example.slack.com/archives/C1/p1764150000000100'),
+      linkKey.branch('/repo', 'fix/b'),
+      linkKey.ticket('ABC-1'),
+      linkKey.claudeSession('s3')
+    ]
+    const rows = linkRows(keys.map((key) => linkView(key, undefined)))
+    expect(rows.map(rowKindName)).toEqual([
+      'Claude',
+      'Claude',
+      'Claude',
+      'Slack',
+      'Branch',
+      'Branch',
+      'Jira'
+    ])
+    expect(rows.map((row) => ('link' in row ? row.link.key : row.group.key))).toEqual([
+      keys[0],
+      keys[2],
+      keys[6],
+      keys[3],
+      keys[1],
+      keys[4],
+      keys[5]
+    ])
+  })
+})

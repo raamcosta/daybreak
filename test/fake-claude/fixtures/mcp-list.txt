@@ -1,0 +1,5 @@
+Checking MCP server health…
+
+github: npx -y @modelcontextprotocol/server-github - ✓ Connected
+claude.ai Slack: https://mcp.slack.com/mcp - ✓ Connected
+filesystem: npx -y @modelcontextprotocol/server-filesystem - ✗ Failed to connect

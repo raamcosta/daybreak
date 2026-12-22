@@ -1,0 +1,32 @@
+appId: com.rafaelcosta.daybreak
+productName: Daybreak
+directories:
+  buildResources: build
+files:
+  - '!**/.vscode/*'
+  - '!src/*'
+  - '!docs/*'
+  - '!electron.vite.config.{js,ts,mjs,cjs}'
+  - '!vitest.config.{js,ts,mts}'
+  - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,components.json,README.md}'
+  - '!{.env,.env.*,.npmrc}'
+  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+extraResources:
+  - from: resources/claude-guard.mjs
+    to: claude-guard.mjs
+  - from: resources/builder
+    to: builder
+  - from: resources/cli
+    to: cli
+  # Built by scripts/build-activity-helper.sh, which build:mac runs first.
+  - from: native/activity-helper/build/daybreak-activity-helper
+    to: daybreak-activity-helper
+mac:
+  target: dir
+  entitlementsInherit: build/entitlements.mac.plist
+  notarize: false
+  # The calendar helper runs as Daybreak's child, so macOS asks on Daybreak's behalf.
+  extendInfo:
+    NSCalendarsFullAccessUsageDescription: Daybreak reads today's meetings so time in a meeting counts as the meeting, not away, and so the Board can link meetings to your work.
+    NSCalendarsUsageDescription: Daybreak reads today's meetings so time in a meeting counts as the meeting, not away, and so the Board can link meetings to your work.
+npmRebuild: false

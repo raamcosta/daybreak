@@ -1,0 +1,161 @@
+#!/usr/bin/env node
+// Stand-in for the `claude` CLI in tests. Never calls the real Claude.
+//
+// Env:
+//   FAKE_CLAUDE_FIXTURE   fixture name (in ./fixtures, without .ndjson) or a path
+//   FAKE_CLAUDE_RECORD    file to write { argv, cwd, envKeys } to, before replaying
+//   FAKE_CLAUDE_DELAY_MS  pause between lines (default 0)
+//   FAKE_CLAUDE_EXIT_CODE exit code after replaying (default 0)
+//   FAKE_CLAUDE_IGNORE_SIGTERM=1  ignore SIGTERM, to test the SIGKILL fallback
+//   FAKE_CLAUDE_ROUTES    JSON file that picks the fixture from the prompt, for tests
+//                         that start several different runs:
+//                         {"routes":[{"match":"text in the prompt","fixtures":["a","b"]}],
+//                          "log":"/path/calls.ndjson"}
+//                         The first route whose `match` is in the prompt wins. Its
+//                         fixtures are used in turn, one per call; the last one repeats.
+//                         Every call appends { argv, cwd, prompt, fixture } to `log`.
+//                         Falls back to FAKE_CLAUDE_FIXTURE when no route matches.
+//   FAKE_CLAUDE_MCP_LIST  text file printed for `claude mcp list` (default fixtures/mcp-list.txt)
+//
+// Fixture lines are printed as they are, with __SESSION_ID__ replaced by the
+// --session-id / --resume value. Lines with a "fake" key are directives:
+//   {"fake":{"sleep":200}}      wait 200 ms
+//   {"fake":{"stderr":"text"}}  write text to stderr
+//   {"fake":{"exit":1}}         exit now with this code
+//   {"fake":{"hang":true}}      wait until killed
+//   {"fake":{"write":{"path":"routines/x/plan.md","content":"...","mode":"755"}}}
+//                               write a file under the working directory, like the
+//                               Write tool would (used by the demo). `mode` is optional.
+//   {"fake":{"capture":{"name":"DIR","pattern":"`([^`]+)/output\\.md`"}}}
+//                               set __DIR__ in later lines to the first group of the
+//                               first match in the prompt. Later lines that still name
+//                               a capture that did not match are left out, so one
+//                               fixture can serve prompts with and without that text.
+//   {"fake":{"writeEach":{"pattern":"write the prompt `([^`]+)`","path":"routines/__R__/$1","content":"..."}}}
+//                               write one file for each match in the prompt; $1 is the group
+
+const fs = require('node:fs')
+const path = require('node:path')
+
+const argv = process.argv.slice(2)
+if (process.env.FAKE_CLAUDE_IGNORE_SIGTERM === '1') process.on('SIGTERM', () => {})
+if (process.env.FAKE_CLAUDE_RECORD) {
+  fs.writeFileSync(
+    process.env.FAKE_CLAUDE_RECORD,
+    JSON.stringify({ argv, cwd: process.cwd(), envKeys: Object.keys(process.env).sort() })
+  )
+}
+
+if (argv[0] === 'mcp' && argv[1] === 'list') {
+  const listPath =
+    process.env.FAKE_CLAUDE_MCP_LIST ?? path.join(__dirname, 'fixtures', 'mcp-list.txt')
+  process.stdout.write(fs.readFileSync(listPath, 'utf8'))
+  process.exit(Number(process.env.FAKE_CLAUDE_EXIT_CODE ?? 0))
+}
+
+const flagValue = (flag) => {
+  const index = argv.indexOf(flag)
+  return index === -1 ? undefined : argv[index + 1]
+}
+
+// Claims call number n of a route by creating a marker file with O_EXCL, so
+// parallel calls never get the same number.
+function claimCall(routesPath, routeIndex) {
+  for (let n = 0; ; n++) {
+    try {
+      fs.closeSync(fs.openSync(`${routesPath}.route${routeIndex}.call${n}`, 'wx'))
+      return n
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error
+    }
+  }
+}
+
+function routedFixture() {
+  const routesPath = process.env.FAKE_CLAUDE_ROUTES
+  if (!routesPath) return undefined
+  const config = JSON.parse(fs.readFileSync(routesPath, 'utf8'))
+  const prompt = flagValue('-p') ?? ''
+  const index = config.routes.findIndex((route) => prompt.includes(route.match))
+  const fixtures = index === -1 ? undefined : config.routes[index].fixtures
+  const fixture = fixtures
+    ? fixtures[Math.min(claimCall(routesPath, index), fixtures.length - 1)]
+    : process.env.FAKE_CLAUDE_FIXTURE
+  if (config.log) {
+    const entry = { argv, cwd: process.cwd(), prompt, fixture: fixture ?? null }
+    fs.appendFileSync(config.log, `${JSON.stringify(entry)}\n`)
+  }
+  return fixture
+}
+
+const name = routedFixture() ?? process.env.FAKE_CLAUDE_FIXTURE
+if (!name) {
+  process.stderr.write('fake claude: FAKE_CLAUDE_FIXTURE is not set\n')
+  process.exit(64)
+}
+const fixturePath = name.includes('/') ? name : path.join(__dirname, 'fixtures', `${name}.ndjson`)
+const sessionId =
+  flagValue('--session-id') ?? flagValue('--resume') ?? '00000000-0000-4000-8000-000000000000'
+const lines = fs
+  .readFileSync(fixturePath, 'utf8')
+  .split('\n')
+  .filter((line) => line.trim() !== '')
+  .map((line) => line.replaceAll('__SESSION_ID__', sessionId))
+const delayMs = Number(process.env.FAKE_CLAUDE_DELAY_MS ?? 0)
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+const write = (stream, text) => new Promise((resolve) => stream.write(text, resolve))
+
+// Absolute paths are fine when they are inside the cwd: the engine names step
+// folders by their full path in its prompts.
+function writeUnderCwd(filePath, content, mode) {
+  const target = path.resolve(process.cwd(), filePath)
+  if (!target.startsWith(process.cwd() + path.sep)) {
+    process.stderr.write(`fake claude: refusing to write outside the cwd: ${filePath}\n`)
+    process.exit(65)
+  }
+  fs.mkdirSync(path.dirname(target), { recursive: true })
+  fs.writeFileSync(target, content)
+  if (mode) fs.chmodSync(target, parseInt(mode, 8))
+}
+
+const prompt = flagValue('-p') ?? ''
+const captures = new Map()
+const UNSET = /__([A-Z][A-Z0-9_]*)__/
+
+function withCaptures(line) {
+  let text = line
+  for (const [name, value] of captures) {
+    text = text.replaceAll(`__${name}__`, JSON.stringify(value).slice(1, -1))
+  }
+  return text
+}
+
+async function main() {
+  for (const raw of lines) {
+    const line = withCaptures(raw)
+    const directive = JSON.parse(line).fake
+    if (directive?.capture) {
+      const match = new RegExp(directive.capture.pattern).exec(prompt)
+      if (match) captures.set(directive.capture.name, match[1])
+      continue
+    }
+    if (UNSET.test(line)) continue
+    if (directive?.sleep) await sleep(directive.sleep)
+    else if (directive?.stderr) await write(process.stderr, `${directive.stderr}\n`)
+    else if (directive?.exit !== undefined) process.exit(directive.exit)
+    else if (directive?.hang) await new Promise(() => setInterval(() => {}, 1000))
+    else if (directive?.write) {
+      const { path: file, content, mode } = directive.write
+      writeUnderCwd(file, content, mode)
+    } else if (directive?.writeEach) {
+      const { pattern, path: template, content, mode } = directive.writeEach
+      for (const match of prompt.matchAll(new RegExp(pattern, 'g'))) {
+        writeUnderCwd(template.replaceAll('$1', match[1]), content, mode)
+      }
+    } else await write(process.stdout, `${line}\n`)
+    if (delayMs > 0) await sleep(delayMs)
+  }
+  process.exit(Number(process.env.FAKE_CLAUDE_EXIT_CODE ?? 0))
+}
+
+main()

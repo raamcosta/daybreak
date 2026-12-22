@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <dict>
+    <key>CFBundleName</key>
+    <string>Daybreak activity helper</string>
+    <key>NSCalendarsFullAccessUsageDescription</key>
+    <string>Daybreak reads today's meetings so time in a meeting counts as the meeting, not away, and so the Board can link meetings to your work.</string>
+    <key>NSCalendarsUsageDescription</key>
+    <string>Daybreak reads today's meetings so time in a meeting counts as the meeting, not away, and so the Board can link meetings to your work.</string>
+  </dict>
+</plist>

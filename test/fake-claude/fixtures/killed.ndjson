@@ -1,0 +1,3 @@
+{"type":"system","subtype":"init","uuid":"c3d40000-0000-4000-8000-000000000001","session_id":"__SESSION_ID__","apiKeySource":"none","claude_code_version":"2.1.300","cwd":"/tmp/routines","tools":["Read","Bash"],"mcp_servers":[],"model":"claude-sonnet-4-5","permissionMode":"dontAsk","slash_commands":[],"output_style":"default","skills":[],"plugins":[]}
+{"type":"assistant","uuid":"c3d40000-0000-4000-8000-000000000002","session_id":"__SESSION_ID__","parent_tool_use_id":null,"message":{"id":"msg_01","type":"message","role":"assistant","model":"claude-sonnet-4-5","content":[{"type":"text","text":"Working on it."}],"stop_reason":null,"usage":{"input_tokens":30,"output_tokens":5}}}
+{"fake":{"hang":true}}

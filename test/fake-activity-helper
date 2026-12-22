@@ -1,0 +1,10 @@
+#!/usr/bin/env node
+// Stand-in for the Swift activity helper in tests.
+// Prints its arguments as a status line, then the lines in FAKE_HELPER_LINES
+// (a JSON array of strings), and exits when stdin closes, like the real one.
+const lines = JSON.parse(process.env.FAKE_HELPER_LINES ?? '[]')
+process.stdout.write(JSON.stringify({ type: 'args', args: process.argv.slice(2) }) + '\n')
+for (const line of lines) process.stdout.write(line + '\n')
+if (process.env.FAKE_HELPER_STDERR) process.stderr.write(process.env.FAKE_HELPER_STDERR + '\n')
+process.stdin.resume()
+process.stdin.on('end', () => process.exit(0))

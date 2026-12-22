@@ -1,0 +1,185 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Daybreak design tokens. Colors are defined once per theme here and exposed to
+ * Tailwind below, so components use classes like bg-surface or text-muted-foreground.
+ * The shadcn names (background, primary, border, ...) are kept so generated
+ * components work without edits.
+ */
+:root {
+  --radius: 0.5rem;
+
+  --background: #ffffff;
+  --foreground: #1d1d1f;
+  --surface: #f5f5f6;
+  --rail: #ececee;
+  --muted: #f0f0f2;
+  --muted-foreground: #6e6e76;
+  --hover: #e8e8eb;
+  --selected: #dfe0e4;
+  --border: rgb(0 0 0 / 0.09);
+  --input: rgb(0 0 0 / 0.14);
+  --ring: #2f6fed;
+
+  --primary: #2f6fed;
+  --primary-foreground: #ffffff;
+  --secondary: #f0f0f2;
+  --secondary-foreground: #1d1d1f;
+  --accent: #e8e8eb;
+  --accent-foreground: #1d1d1f;
+  --card: #ffffff;
+  --card-foreground: #1d1d1f;
+  --popover: #ffffff;
+  --popover-foreground: #1d1d1f;
+
+  --info: #2f6fed;
+  --info-tint: rgb(47 111 237 / 0.1);
+  --success: #1f9d55;
+  --success-tint: rgb(31 157 85 / 0.1);
+  --warning: #b7791f;
+  --warning-tint: rgb(214 158 46 / 0.14);
+  --error: #d92d3a;
+  --error-tint: rgb(217 45 58 / 0.1);
+  --destructive: var(--error);
+
+  /* Agent steps in the builder's step graph. */
+  --agent: #7c4ddb;
+  --agent-tint: rgb(124 77 219 / 0.1);
+
+  /* Board task colours, one per card (Card.colour 0-5 is --t1 to --t6). */
+  --t1: #2f6fed;
+  --t2: #7c4ddb;
+  --t3: #1f9d55;
+  --t4: #c2410c;
+  --t5: #0e7490;
+  --t6: #be185d;
+  /* The empty part of the Board's day ribbon, and its away stripes. */
+  --idle: rgb(0 0 0 / 0.06);
+}
+
+.dark {
+  --background: #1e1f22;
+  --foreground: #e6e6e8;
+  --surface: #19191c;
+  --rail: #141416;
+  --muted: #2a2b2f;
+  --muted-foreground: #9a9aa2;
+  --hover: #2a2b2f;
+  --selected: #34353a;
+  --border: rgb(255 255 255 / 0.07);
+  --input: rgb(255 255 255 / 0.12);
+  --ring: #4c8dff;
+
+  --primary: #4c8dff;
+  --primary-foreground: #ffffff;
+  --secondary: #2a2b2f;
+  --secondary-foreground: #e6e6e8;
+  --accent: #2a2b2f;
+  --accent-foreground: #e6e6e8;
+  --card: #232428;
+  --card-foreground: #e6e6e8;
+  --popover: #26272b;
+  --popover-foreground: #e6e6e8;
+
+  --info: #5b9bff;
+  --info-tint: rgb(91 155 255 / 0.14);
+  --success: #3fb872;
+  --success-tint: rgb(63 184 114 / 0.14);
+  --warning: #e0a63c;
+  --warning-tint: rgb(224 166 60 / 0.15);
+  --error: #f0505c;
+  --error-tint: rgb(240 80 92 / 0.15);
+
+  --agent: #a78bfa;
+  --agent-tint: rgb(167 139 250 / 0.14);
+
+  --t1: #5b9bff;
+  --t2: #a78bfa;
+  --t3: #3fb872;
+  --t4: #fb923c;
+  --t5: #22d3ee;
+  --t6: #f472b6;
+  --idle: rgb(255 255 255 / 0.06);
+}
+
+@theme inline {
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', system-ui, sans-serif;
+  --font-mono: 'SF Mono', ui-monospace, Menlo, monospace;
+
+  --text-2xs: 10px;
+  --text-2xs--line-height: 14px;
+  --text-xs: 11px;
+  --text-xs--line-height: 16px;
+  --text-sm: 12px;
+  --text-sm--line-height: 18px;
+  --text-base: 13px;
+  --text-base--line-height: 20px;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-rail: var(--rail);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-hover: var(--hover);
+  --color-selected: var(--selected);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-destructive: var(--destructive);
+  --color-info: var(--info);
+  --color-info-tint: var(--info-tint);
+  --color-success: var(--success);
+  --color-success-tint: var(--success-tint);
+  --color-warning: var(--warning);
+  --color-warning-tint: var(--warning-tint);
+  --color-error: var(--error);
+  --color-error-tint: var(--error-tint);
+  --color-agent: var(--agent);
+  --color-agent-tint: var(--agent-tint);
+  --color-t1: var(--t1);
+  --color-t2: var(--t2);
+  --color-t3: var(--t3);
+  --color-t4: var(--t4);
+  --color-t5: var(--t5);
+  --color-t6: var(--t6);
+  --color-idle: var(--idle);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-background text-foreground font-sans text-base antialiased select-none;
+  }
+  input,
+  textarea,
+  [contenteditable] {
+    @apply select-text;
+  }
+}

@@ -1,0 +1,25 @@
+<application>
+  <component name="RecentProjectsManager">
+    <option name="additionalInfo">
+      <map>
+        <entry key="$USER_HOME$/code/app">
+          <value>
+            <RecentProjectMetaInfo frameTitle="AcmeApp – Sync.kt [AcmeApp.app.main]" projectWorkspaceId="a1">
+              <option name="activationTimestamp" value="1795700000000" />
+              <option name="customProjectName" value="AcmeApp" />
+            </RecentProjectMetaInfo>
+          </value>
+        </entry>
+        <entry key="$USER_HOME$/code/app-wt">
+          <value>
+            <RecentProjectMetaInfo frameTitle="AcmeApp – Offline &amp; more.kt" opened="true" projectWorkspaceId="a2">
+              <option name="activationTimestamp" value="1795709147923" />
+              <option name="customProjectName" value="AcmeApp" />
+            </RecentProjectMetaInfo>
+          </value>
+        </entry>
+      </map>
+    </option>
+    <option name="lastOpenedProject" value="$USER_HOME$/code/app-wt" />
+  </component>
+</application>

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Daybreak Board</title>
+    <style>
+      body {
+        font:
+          14px -apple-system,
+          BlinkMacSystemFont,
+          sans-serif;
+        margin: 24px;
+        max-width: 440px;
+        color: #222;
+      }
+      label {
+        display: block;
+        margin: 16px 0 4px;
+        font-weight: 600;
+      }
+      input {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 6px 8px;
+        font: inherit;
+      }
+      button {
+        margin-top: 16px;
+        padding: 6px 14px;
+        font: inherit;
+      }
+      p.hint {
+        color: #666;
+        margin: 4px 0 0;
+      }
+      #result {
+        margin-top: 12px;
+        min-height: 1.4em;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Daybreak Board</h1>
+    <p>Sends the tab you are looking at to Daybreak, so the Board knows what you work on.</p>
+
+    <label for="token">Token</label>
+    <input id="token" type="password" autocomplete="off" spellcheck="false" />
+    <p class="hint">Copy it from Daybreak: Board settings, Chrome.</p>
+
+    <label for="port">Port</label>
+    <input id="port" type="number" min="1024" max="65535" />
+    <p class="hint">Leave it as is, unless you changed the Chrome port in Board settings.</p>
+
+    <button id="save" type="button">Save and test</button>
+    <div id="result" role="status"></div>
+
+    <script type="module" src="options.js"></script>
+  </body>
+</html>
