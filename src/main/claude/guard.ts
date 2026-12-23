@@ -1,7 +1,6 @@
 import { join } from 'path'
+import { appFile, type AppPaths } from '../appFiles'
 import type { ClaudeRunOptions } from './runner'
-
-export const GUARD_SCRIPT_NAME = 'claude-guard.mjs'
 
 /**
  * Tools every guarded run may use, on top of the routine's own list. ToolSearch
@@ -36,18 +35,8 @@ export interface GuardLocation {
   scriptPath: string
 }
 
-/**
- * Where the guard script is. Packaged: copied next to app.asar by
- * electron-builder `extraResources`. Dev: `resources/` in the repo.
- */
-export function guardScriptPath(app: {
-  isPackaged: boolean
-  resourcesPath: string
-  appPath: string
-}): string {
-  return app.isPackaged
-    ? join(app.resourcesPath, GUARD_SCRIPT_NAME)
-    : join(app.appPath, 'resources', GUARD_SCRIPT_NAME)
+export function guardScriptPath(app: AppPaths): string {
+  return appFile(app, 'guard')
 }
 
 export interface GuardOptions {

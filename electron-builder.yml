@@ -2,15 +2,13 @@ appId: com.rafaelcosta.daybreak
 productName: Daybreak
 directories:
   buildResources: build
+# Only what is listed here goes in the app (plus package.json and the packages it needs),
+# so a private file in the project folder can't end up in it.
 files:
-  - '!**/.vscode/*'
-  - '!src/*'
-  - '!docs/*'
-  - '!electron.vite.config.{js,ts,mjs,cjs}'
-  - '!vitest.config.{js,ts,mts}'
-  - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,components.json,README.md}'
-  - '!{.env,.env.*,.npmrc}'
-  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+  - out/main/**
+  - out/preload/**
+  - out/renderer/**
+  - LICENSE.md
 extraResources:
   - from: resources/claude-guard.mjs
     to: claude-guard.mjs

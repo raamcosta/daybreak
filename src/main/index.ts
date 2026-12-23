@@ -1,6 +1,7 @@
 import { join } from 'path'
 import { app, ipcMain, nativeImage, powerMonitor, shell } from 'electron'
 import { electronApp, optimizer } from '@electron-toolkit/utils'
+import { devFile, electronPaths } from './appFiles'
 import { boardEngine, consoleLogger, defaultCollectors, herdrBackendLink } from './board'
 import { inspectorWindowHost } from './board/inspectorWindow'
 import { createPollHost } from './board/collectors/poller'
@@ -18,10 +19,11 @@ app.setPath('userData', app.getPath('userData'))
 app.setName('Daybreak')
 
 void app.whenReady().then(() => {
+  const paths = electronPaths(app)
   electronApp.setAppUserModelId('com.rafaelcosta.daybreak')
   if (!app.isPackaged && app.dock) {
     // Dev runs from Electron.app, whose icon is Electron's unless the postinstall patch ran.
-    const icon = nativeImage.createFromPath(join(app.getAppPath(), 'resources', 'icon.png'))
+    const icon = nativeImage.createFromPath(devFile(paths, 'resources/icon.png'))
     if (!icon.isEmpty()) app.dock.setIcon(icon)
   }
 
@@ -32,11 +34,6 @@ void app.whenReady().then(() => {
   const mainWindow = createMainWindow()
   const presence = setupPresence(() => mainWindow)
 
-  const paths = {
-    isPackaged: app.isPackaged,
-    resourcesPath: process.resourcesPath,
-    appPath: app.getAppPath()
-  }
   const boardDir = join(app.getPath('userData'), 'board')
   const boardPolls = createPollHost()
   const herdrBackend = herdrBackendLink()

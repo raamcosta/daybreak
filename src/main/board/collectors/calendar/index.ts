@@ -234,5 +234,5 @@ export const calendarCollector: CollectorFactory = (env) =>
   createCalendarCollector({
     path: helperPath(env.app),
     spawn: spawnHelper,
-    prepare: env.app.isPackaged ? null : () => buildDevHelper(env.app.appPath)
+    prepare: env.app.isPackaged ? null : () => buildDevHelper(env.app)
   })

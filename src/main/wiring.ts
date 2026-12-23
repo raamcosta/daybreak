@@ -24,6 +24,7 @@ import {
 } from './builder'
 import { guardScriptPath } from './claude'
 import { type IpcMainLike } from './ipc'
+import type { AppPaths } from './appFiles'
 import { Power, type PowerEvents } from './power'
 import type { FailedRun, WaitingRun } from './notifications/notifier'
 import {
@@ -50,13 +51,6 @@ import {
 } from './terminal'
 
 const MINUTE_MS = 60 * 1000
-
-/** Where the app's own files are: in the repo when developing, in Resources when packaged. */
-export interface AppPaths {
-  isPackaged: boolean
-  resourcesPath: string
-  appPath: string
-}
 
 /** The parts of the app that differ between Electron and the browser-mode server. */
 export interface HostDeps {

@@ -1,3 +1,4 @@
+import type { AppPaths } from '../../appFiles'
 import type { Collector } from '../types'
 import { calendarCollector } from './calendar'
 import { chromeCollector } from './chrome'
@@ -17,7 +18,7 @@ export interface CollectorEnv {
   /** The Board's data folder, e.g. for a collector's own small files. */
   dataDir: string
   /** Where the app's own files are, e.g. to find a bundled helper program. */
-  app: { isPackaged: boolean; resourcesPath: string; appPath: string }
+  app: AppPaths
   /** What the polled inputs share (the Claude poll slot) and need from the app. Unset: they don't poll Claude. */
   polls?: PollHost
   /** Which herdr to listen to. Unset: herdr in a terminal. */

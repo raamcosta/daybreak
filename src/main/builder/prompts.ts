@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
 import type { BuildTask, BuilderTarget, ValidationProblem } from '@shared/builder'
 import { ENTRY_ICONS } from '@shared/icons'
+import { appFile, type AppPaths } from '../appFiles'
 import { RETRO_GUIDE, type RetroRunInfo } from '../pipeline'
 
 export interface BuilderPaths {
@@ -9,19 +9,8 @@ export interface BuilderPaths {
   systemPrompt: string
 }
 
-/** Dev: files in the repo. Packaged: copied into Resources by electron-builder `extraResources`. */
-export function builderPaths(app: {
-  isPackaged: boolean
-  resourcesPath: string
-  appPath: string
-}): BuilderPaths {
-  return app.isPackaged
-    ? {
-        systemPrompt: join(app.resourcesPath, 'builder', 'builder.md')
-      }
-    : {
-        systemPrompt: join(app.appPath, 'resources', 'builder', 'builder.md')
-      }
+export function builderPaths(app: AppPaths): BuilderPaths {
+  return { systemPrompt: appFile(app, 'builderPrompt') }
 }
 
 export async function loadSystemPrompt(paths: BuilderPaths, routinesRoot: string): Promise<string> {
