@@ -1,6 +1,6 @@
 import { act, createEvent, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { linkKey, type BoardSnapshot, type CollectorStatus } from '@shared/board'
+import { linkKey, type BoardSnapshot, type CollectorStatus, type LinkInfo } from '@shared/board'
 import { TooltipProvider } from '@renderer/components/ui/tooltip'
 import { installFakeDaybreak, type FakeDaybreak } from '@renderer/test/fakeDaybreak'
 import { requestAddTask } from './addTask'
@@ -717,6 +717,42 @@ describe('Board screen', () => {
 
     fireEvent.click(within(linked).getByRole('button', { name: 'Claude · Sync fix' }))
     await vi.waitFor(() => expect(fake.calls('board:openInHerdr')).toEqual([{ key: session }]))
+  })
+
+  it("sums up a card's agents and branches, and folds the branches in its details", async () => {
+    const agent = (id: string, status: 'working' | null): LinkInfo => ({
+      key: linkKey.claudeSession(id),
+      title: id,
+      url: null,
+      state: null,
+      tone: 'neutral',
+      quote: null,
+      pane: status ? { workspaceId: 'w1', tabId: 't1', tab: 'perf', name: null, status } : null,
+      resumable: !status
+    })
+    const agents = [agent('orchestrator', null), agent('impl', 'working')]
+    current.cards[2] = {
+      ...current.cards[2],
+      links: [
+        ...agents.map((each) => each.key),
+        linkKey.branch('/repo', 'perf/a'),
+        linkKey.branch('/repo', 'perf/b')
+      ]
+    }
+    current.links = [...(current.links ?? []), ...agents]
+    render(<BoardScreen />)
+    const card = await screen.findByRole('article', { name: 'Sync timeout' })
+    expect(card).toHaveTextContent('Claude · 2 agents1 working2 branches')
+    expect(within(card).queryByText('perf/a')).toBeNull()
+
+    fireEvent.click(card)
+    const details = screen.getByRole('complementary', { name: 'Details of Sync timeout' })
+    const linked = within(details).getByRole('region', { name: 'Linked' })
+    expect(linked).toHaveTextContent('Claude · orchestrator')
+    expect(within(linked).queryByText('perf/a')).toBeNull()
+    fireEvent.click(within(linked).getByRole('button', { name: '2 branches' }))
+    expect(within(linked).getByText('perf/a')).toBeInTheDocument()
+    expect(within(linked).getByText('perf/b')).toBeInTheDocument()
   })
 
   it('opens a new Claude session only for a card with no agent open in herdr', async () => {

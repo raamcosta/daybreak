@@ -474,6 +474,64 @@ export function linkRows(links: LinkView[]): LinkRow[] {
     .map(({ row }) => row)
 }
 
+/** A card's agents in one chip: how many, and how many need nothing or me. */
+export interface AgentsSummary {
+  count: number
+  working: number
+  asking: number
+}
+
+export type ChipRow = LinkRow | { agents: AgentsSummary } | { branches: number }
+
+/**
+ * The card on the board is a summary: several agents or branches become one
+ * chip each, where the first of them was. The detail pane lists every one.
+ */
+export function chipRows(links: LinkView[]): ChipRow[] {
+  const agents = links.filter((link) => link.kind === 'claude-session')
+  const branches = links.filter((link) => link.kind === 'branch')
+  const status = (link: LinkView): string | null | undefined => link.info?.pane?.status
+  return foldKind(
+    foldKind(linkRows(links), 'claude-session', agents, () => ({
+      agents: {
+        count: agents.length,
+        working: agents.filter((link) => status(link) === 'working').length,
+        asking: agents.filter((link) => status(link) === 'blocked').length
+      }
+    })),
+    'branch',
+    branches,
+    () => ({ branches: branches.length })
+  )
+}
+
+export type DetailRow = LinkRow | { branches: LinkView[] }
+
+/** A long run of branches says little one by one, so the detail pane folds them. */
+export function detailRows(links: LinkView[]): DetailRow[] {
+  const branches = links.filter((link) => link.kind === 'branch')
+  return foldKind(linkRows(links), 'branch', branches, () => ({ branches }))
+}
+
+function foldKind<R, F>(rows: R[], kind: LinkKind, members: LinkView[], fold: () => F): (R | F)[] {
+  if (members.length < 2) return rows
+  const out: (R | F)[] = []
+  let folded = false
+  for (const row of rows) {
+    const isKind =
+      typeof row === 'object' &&
+      row !== null &&
+      'link' in row &&
+      (row as { link: LinkView }).link.kind === kind
+    if (!isKind) out.push(row)
+    else if (!folded) {
+      out.push(fold())
+      folded = true
+    }
+  }
+  return out
+}
+
 function messageTs(link: LinkView): number {
   return Number(SLACK_MESSAGE.exec(link.url ?? '')?.[2] ?? 0)
 }

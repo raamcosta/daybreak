@@ -7,6 +7,8 @@ import {
   type LinkInfo
 } from '@shared/board'
 import {
+  chipRows,
+  detailRows,
   formatWhen,
   herdrTab,
   labelTimes,
@@ -134,6 +136,54 @@ describe('links grouped by kind', () => {
       keys[1],
       keys[4],
       keys[5]
+    ])
+  })
+})
+
+describe('a card as a summary', () => {
+  const agent = (id: string, status: string | null): ReturnType<typeof linkView> =>
+    linkView(linkKey.claudeSession(id), {
+      key: linkKey.claudeSession(id),
+      title: id,
+      url: null,
+      state: null,
+      tone: 'neutral',
+      quote: null,
+      pane: status ? { workspaceId: 'w1', tabId: 't1', tab: 'tab', name: null, status } : null,
+      resumable: !status
+    } as LinkInfo)
+  const branch = (name: string): ReturnType<typeof linkView> =>
+    linkView(linkKey.branch('/repo', name), undefined)
+  const ticket = linkView(linkKey.ticket('ABC-1'), undefined)
+
+  it('shows several agents and branches as one chip each, where the first of them was', () => {
+    const links = [
+      agent('a', 'working'),
+      agent('b', 'blocked'),
+      agent('c', 'done'),
+      agent('d', null),
+      branch('fix/a'),
+      branch('fix/b'),
+      ticket
+    ]
+    expect(chipRows(links)).toEqual([
+      { agents: { count: 4, working: 1, asking: 1 } },
+      { branches: 2 },
+      { link: ticket }
+    ])
+  })
+
+  it('keeps a lone agent and a lone branch as they are', () => {
+    const links = [agent('a', 'working'), branch('fix/a')]
+    expect(chipRows(links)).toEqual([{ link: links[0] }, { link: links[1] }])
+  })
+
+  it('folds the branches in the detail pane, and nothing else', () => {
+    const links = [agent('a', 'working'), agent('b', null), branch('fix/a'), branch('fix/b')]
+    expect(detailRows(links)).toEqual([
+      { link: links[0] },
+      { link: links[1] },
+      { branches: [links[2], links[3]] }
     ])
   })
 })

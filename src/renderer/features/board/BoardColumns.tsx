@@ -25,7 +25,7 @@ import {
   herdrTab,
   latestTrail,
   chipLabel,
-  linkRows,
+  chipRows,
   linkViews,
   openAgentSpan,
   samePlace,
@@ -471,8 +471,24 @@ function CardView({
               {card.isAsk && <Chip tone="new">New ask</Chip>}
               {topic && <TopicChip topic={topic} onClick={() => onShowTopic(topic.id)} />}
               {card.label && <LabelChip label={card.label} />}
-              {linkRows(links).map((row) =>
-                'group' in row ? (
+              {chipRows(links).map((row) =>
+                'agents' in row ? (
+                  <span key="agents" className="contents">
+                    <Chip icon={linkIcon('claude-session')}>
+                      {`Claude · ${row.agents.count} agents`}
+                    </Chip>
+                    {row.agents.asking > 0 && (
+                      <Chip tone="agent">{`${row.agents.asking} asked a question`}</Chip>
+                    )}
+                    {row.agents.working > 0 && (
+                      <Chip tone="agent">{`${row.agents.working} working`}</Chip>
+                    )}
+                  </span>
+                ) : 'branches' in row ? (
+                  <Chip key="branches" icon={linkIcon('branch')}>
+                    {`${row.branches} branches`}
+                  </Chip>
+                ) : 'group' in row ? (
                   <Chip key={row.group.key} icon={linkIcon('slack')} title={row.group.label}>
                     {`${row.group.name} · ${row.group.links.length}`}
                   </Chip>

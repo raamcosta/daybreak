@@ -38,12 +38,13 @@ import {
   formatClock,
   formatWhen,
   formatDuration,
-  linkRows,
+  detailRows,
   rowKindName,
   linkViews,
   samePlace,
   taskColour,
   trailOf,
+  type DetailRow,
   type LinkGroup,
   type LinkView,
   type Place
@@ -397,6 +398,54 @@ function LinkGroupItem({
   )
 }
 
+function rowName(row: DetailRow): string {
+  return 'branches' in row ? 'Branch' : rowKindName(row)
+}
+
+/** Closed at first: a card's branches are often many, and seldom what I look for. */
+function BranchesItem({
+  branches,
+  onUnlink,
+  first
+}: {
+  branches: LinkView[]
+  onUnlink: (key: string) => void
+  first: boolean
+}): React.JSX.Element {
+  const [open, setOpen] = useState(false)
+  return (
+    <li className="flex flex-col">
+      <div className="flex min-w-0 items-center gap-[7px] rounded-md px-1.5 py-1 hover:bg-hover">
+        <span className="w-[46px] shrink-0 text-xs text-muted-foreground">
+          {first ? 'Branch' : ''}
+        </span>
+        {createElement(linkIcon('branch'), { className: 'size-3 shrink-0 text-muted-foreground' })}
+        <button
+          type="button"
+          aria-expanded={open}
+          title={open ? 'Hide the branches' : 'Show the branches'}
+          className="flex min-w-0 items-center gap-1 truncate text-left outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+          onClick={() => setOpen(!open)}
+        >
+          {open ? (
+            <ChevronDown aria-hidden className="size-3 shrink-0 text-muted-foreground" />
+          ) : (
+            <ChevronRight aria-hidden className="size-3 shrink-0 text-muted-foreground" />
+          )}
+          <span className="truncate">{`${branches.length} branches`}</span>
+        </button>
+      </div>
+      {open && (
+        <ul className="ml-[53px] flex flex-col">
+          {branches.map((link) => (
+            <LinkItem key={link.key} link={link} onUnlink={onUnlink} nested />
+          ))}
+        </ul>
+      )}
+    </li>
+  )
+}
+
 function LinkItem({
   link,
   onUnlink,
@@ -521,9 +570,18 @@ function LinksSection({
       <ReadOnlyLinks.Provider value={readOnly}>
         <OpenInHerdr.Provider value={onOpenInHerdr}>
           <ul className="flex flex-col">
-            {linkRows(links).map((row, index, rows) => {
+            {detailRows(links).map((row, index, rows) => {
               // The kind is said once, on the first row of it.
-              const first = index === 0 || rowKindName(rows[index - 1]) !== rowKindName(row)
+              const first = index === 0 || rowName(rows[index - 1]) !== rowName(row)
+              if ('branches' in row)
+                return (
+                  <BranchesItem
+                    key="branches"
+                    branches={row.branches}
+                    onUnlink={onUnlink}
+                    first={first}
+                  />
+                )
               return 'link' in row ? (
                 <LinkItem key={row.link.key} link={row.link} onUnlink={onUnlink} first={first} />
               ) : (
