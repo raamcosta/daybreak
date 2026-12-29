@@ -156,26 +156,35 @@ describe('a card as a summary', () => {
     linkView(linkKey.branch('/repo', name), undefined)
   const ticket = linkView(linkKey.ticket('ABC-1'), undefined)
 
-  it('shows several agents and branches as one chip each, where the first of them was', () => {
+  const slack = (channel: string, ts: string): ReturnType<typeof linkView> =>
+    linkView(linkKey.slack(`https://x.slack.com/archives/${channel}/p${ts}`), undefined)
+  const pr = linkView(linkKey.pr('https://github.com/o/r/pull/7'), undefined)
+
+  it('shows the agents and Slack in one chip each, then each PR and ticket, and nothing else', () => {
     const links = [
+      ticket,
       agent('a', 'working'),
-      agent('b', 'blocked'),
-      agent('c', 'done'),
-      agent('d', null),
+      slack('C1', '1764150000000100'),
       branch('fix/a'),
-      branch('fix/b'),
-      ticket
+      agent('b', null),
+      slack('C1', '1764150000000200'),
+      slack('D2', '1764150000000300'),
+      pr
     ]
     expect(chipRows(links)).toEqual([
-      { agents: { count: 4, working: 1, asking: 1 } },
-      { branches: 2 },
+      { agents: { count: 2, title: 'Claude · 2 agents' } },
+      { slack: { conversations: 2, title: 'Slack · 2 conversations' } },
+      { link: pr },
       { link: ticket }
     ])
   })
 
-  it('keeps a lone agent and a lone branch as they are', () => {
-    const links = [agent('a', 'working'), branch('fix/a')]
-    expect(chipRows(links)).toEqual([{ link: links[0] }, { link: links[1] }])
+  it('names a lone agent and a lone conversation', () => {
+    const links = [agent('impl', 'working'), slack('C1', '1'), slack('C1', '2'), branch('fix/a')]
+    expect(chipRows(links)).toEqual([
+      { agents: { count: 1, title: 'Claude · impl' } },
+      { slack: { conversations: 1, title: 'Slack' } }
+    ])
   })
 
   it('folds the branches in the detail pane, and nothing else', () => {

@@ -474,35 +474,43 @@ export function linkRows(links: LinkView[]): LinkRow[] {
     .map(({ row }) => row)
 }
 
-/** A card's agents in one chip: how many, and how many need nothing or me. */
-export interface AgentsSummary {
-  count: number
-  working: number
-  asking: number
-}
-
-export type ChipRow = LinkRow | { agents: AgentsSummary } | { branches: number }
+/** One chip on a card on the board. */
+export type ChipRow =
+  | { agents: { count: number; title: string } }
+  | { slack: { conversations: number; title: string } }
+  | { link: LinkView }
 
 /**
- * The card on the board is a summary: several agents or branches become one
- * chip each, where the first of them was. The detail pane lists every one.
+ * The card on the board is a summary, and the detail pane lists every link:
+ * the agents in one chip, Slack in one chip, and each PR and ticket by name.
+ * What else is linked, and the state of each, is in the details.
  */
 export function chipRows(links: LinkView[]): ChipRow[] {
+  const rows: ChipRow[] = []
   const agents = links.filter((link) => link.kind === 'claude-session')
-  const branches = links.filter((link) => link.kind === 'branch')
-  const status = (link: LinkView): string | null | undefined => link.info?.pane?.status
-  return foldKind(
-    foldKind(linkRows(links), 'claude-session', agents, () => ({
+  if (agents.length > 0)
+    rows.push({
       agents: {
         count: agents.length,
-        working: agents.filter((link) => status(link) === 'working').length,
-        asking: agents.filter((link) => status(link) === 'blocked').length
+        title: agents.length === 1 ? agents[0].label : `Claude · ${agents.length} agents`
       }
-    })),
-    'branch',
-    branches,
-    () => ({ branches: branches.length })
-  )
+    })
+  const conversations = linkRows(links.filter((link) => link.kind === 'slack'))
+  if (conversations.length === 1) {
+    const only = conversations[0]
+    rows.push({
+      slack: { conversations: 1, title: 'group' in only ? only.group.name : chipLabel(only.link) }
+    })
+  } else if (conversations.length > 1)
+    rows.push({
+      slack: {
+        conversations: conversations.length,
+        title: `Slack · ${conversations.length} conversations`
+      }
+    })
+  for (const kind of ['pr', 'ticket'] as const)
+    for (const link of links) if (link.kind === kind) rows.push({ link })
+  return rows
 }
 
 export type DetailRow = LinkRow | { branches: LinkView[] }

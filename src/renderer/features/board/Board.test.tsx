@@ -372,7 +372,7 @@ describe('Board screen', () => {
     expect(focused).toHaveTextContent('Sync timeout')
     expect(focused).toHaveTextContent('1h 40m today')
     expect(focused).toHaveTextContent('PR #330')
-    expect(focused).toHaveTextContent('CI passing')
+    expect(focused).not.toHaveTextContent('CI passing')
     expect(focused).toHaveTextContent('ABC-101')
     expect(focused).toHaveTextContent('You came back to it · 15:12')
 
@@ -640,7 +640,7 @@ describe('Board screen', () => {
     ]
     render(<BoardScreen />)
     const reader = await screen.findByRole('article', { name: 'Sync timeout' })
-    expect(reader).toHaveTextContent('Group DM · 3')
+    expect(reader).toHaveTextContent('Group DM')
     expect(reader).not.toHaveTextContent('Are we ready?')
     fireEvent.click(reader)
     const details = screen.getByRole('complementary', { name: 'Details of Sync timeout' })
@@ -742,7 +742,9 @@ describe('Board screen', () => {
     current.links = [...(current.links ?? []), ...agents]
     render(<BoardScreen />)
     const card = await screen.findByRole('article', { name: 'Sync timeout' })
-    expect(card).toHaveTextContent('Claude · 2 agents1 working2 branches')
+    expect(card).toHaveTextContent('Claude · 2 agents')
+    expect(card).not.toHaveTextContent('working')
+    expect(card).not.toHaveTextContent('branches')
     expect(within(card).queryByText('perf/a')).toBeNull()
 
     fireEvent.click(card)

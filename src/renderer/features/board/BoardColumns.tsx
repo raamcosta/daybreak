@@ -394,6 +394,7 @@ function CardView({
   const topic = snapshot.topics.find((each) => each.id === card.topicId)
   const openTopics = snapshot.topics.filter((each) => each.closedAt === null)
   const links = linkViews(snapshot, card)
+  const chips = chipRows(links)
   const ms = cardTime(snapshot, card.id, now)
   const focused = card.column === 'in_progress' && card.lane === 'focused'
   const done = card.column === 'done'
@@ -466,51 +467,29 @@ function CardView({
             </p>
           )}
 
-          {(links.length > 0 || card.isAsk || card.fromYesterday || card.label || topic) && (
+          {(chips.length > 0 || card.isAsk || card.fromYesterday || card.label || topic) && (
             <div className="mt-1.5 flex flex-wrap gap-1">
               {card.isAsk && <Chip tone="new">New ask</Chip>}
               {topic && <TopicChip topic={topic} onClick={() => onShowTopic(topic.id)} />}
               {card.label && <LabelChip label={card.label} />}
-              {chipRows(links).map((row) =>
+              {chips.map((row) =>
                 'agents' in row ? (
-                  <span key="agents" className="contents">
-                    <Chip icon={linkIcon('claude-session')}>
-                      {`Claude · ${row.agents.count} agents`}
-                    </Chip>
-                    {row.agents.asking > 0 && (
-                      <Chip tone="agent">{`${row.agents.asking} asked a question`}</Chip>
-                    )}
-                    {row.agents.working > 0 && (
-                      <Chip tone="agent">{`${row.agents.working} working`}</Chip>
-                    )}
-                  </span>
-                ) : 'branches' in row ? (
-                  <Chip key="branches" icon={linkIcon('branch')}>
-                    {`${row.branches} branches`}
+                  <Chip key="agents" icon={linkIcon('claude-session')}>
+                    {row.agents.title}
                   </Chip>
-                ) : 'group' in row ? (
-                  <Chip key={row.group.key} icon={linkIcon('slack')} title={row.group.label}>
-                    {`${row.group.name} · ${row.group.links.length}`}
+                ) : 'slack' in row ? (
+                  <Chip key="slack" icon={linkIcon('slack')}>
+                    {row.slack.title}
                   </Chip>
                 ) : (
-                  <span key={row.link.key} className="contents">
-                    <Chip
-                      icon={linkIcon(row.link.kind)}
-                      mono={row.link.mono}
-                      title={
-                        row.link.kind === 'slack'
-                          ? row.link.label
-                          : (row.link.info?.title ?? row.link.key)
-                      }
-                    >
-                      {chipLabel(row.link)}
-                    </Chip>
-                    {row.link.state && (
-                      <Chip tone={row.link.tone} title={`${row.link.label}: ${row.link.state}`}>
-                        {row.link.state}
-                      </Chip>
-                    )}
-                  </span>
+                  <Chip
+                    key={row.link.key}
+                    icon={linkIcon(row.link.kind)}
+                    mono={row.link.mono}
+                    title={row.link.info?.title ?? row.link.key}
+                  >
+                    {chipLabel(row.link)}
+                  </Chip>
                 )
               )}
             </div>
