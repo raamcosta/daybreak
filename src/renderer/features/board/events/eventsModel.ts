@@ -1,4 +1,10 @@
-import type { BoardEvent, BoardInspect, BoardInspectUpdate, EventSource } from '@shared/board'
+import {
+  T3_ID_PREFIX,
+  type BoardEvent,
+  type BoardInspect,
+  type BoardInspectUpdate,
+  type EventSource
+} from '@shared/board'
 
 /** The window keeps at most this many events and trail entries; older ones drop off. */
 export const KEEP = 2000
@@ -20,9 +26,25 @@ export function merge(state: InspectState, update: BoardInspectUpdate): InspectS
   }
 }
 
-export const SOURCE_NAMES: Record<EventSource, string> = {
+/**
+ * Which input an event came from. T3 Code sends herdr's events, so the Board
+ * treats its threads like panes; here they get their own name.
+ */
+export type EventInput = EventSource | 't3'
+
+export function inputOf(event: BoardEvent): EventInput {
+  if (event.source !== 'herdr') return event.source
+  const payload = event.payload as { paneId?: unknown; host?: unknown } | null
+  const t3 =
+    payload?.host === 't3' ||
+    (typeof payload?.paneId === 'string' && payload.paneId.startsWith(T3_ID_PREFIX))
+  return t3 ? 't3' : 'herdr'
+}
+
+export const SOURCE_NAMES: Record<EventInput, string> = {
   mac: 'Mac',
   herdr: 'herdr',
+  t3: 'T3 Code',
   git: 'Git',
   chrome: 'Chrome',
   github: 'GitHub',
@@ -36,22 +58,25 @@ export const SOURCE_NAMES: Record<EventSource, string> = {
   you: 'You'
 }
 
-/** How many events each source has, in the order they first appear. */
-export function sourceCounts(events: BoardEvent[]): { source: EventSource; count: number }[] {
-  const counts = new Map<EventSource, number>()
-  for (const event of events) counts.set(event.source, (counts.get(event.source) ?? 0) + 1)
+/** How many events each input has, in the order they first appear. */
+export function sourceCounts(events: BoardEvent[]): { source: EventInput; count: number }[] {
+  const counts = new Map<EventInput, number>()
+  for (const event of events) {
+    const input = inputOf(event)
+    counts.set(input, (counts.get(input) ?? 0) + 1)
+  }
   return [...counts].map(([source, count]) => ({ source, count }))
 }
 
 /** Events from the chosen sources (all when none are chosen) that contain `search`, newest first. */
 export function visibleEvents(
   events: BoardEvent[],
-  sources: ReadonlySet<EventSource>,
+  sources: ReadonlySet<EventInput>,
   search: string
 ): BoardEvent[] {
   const needle = search.trim().toLowerCase()
   return events
-    .filter((event) => sources.size === 0 || sources.has(event.source))
+    .filter((event) => sources.size === 0 || sources.has(inputOf(event)))
     .filter((event) => !needle || searchText(event).includes(needle))
     .reverse()
 }

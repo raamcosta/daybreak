@@ -4,7 +4,6 @@ import type {
   BoardApi,
   BoardEvent,
   BoardThinking,
-  EventSource,
   InspectTrailEntry,
   ReasonerRun,
   ThinkingCard
@@ -19,9 +18,11 @@ import { LabelChip } from '../parts'
 import { ClaudeUse } from './ClaudeUse'
 import {
   SOURCE_NAMES,
+  inputOf,
   sourceCounts,
   summarize,
   visibleEvents,
+  type EventInput,
   type InspectState
 } from './eventsModel'
 import { useBoardEvents } from './useBoardEvents'
@@ -336,12 +337,12 @@ function Muted({ children }: { children: React.ReactNode }): React.JSX.Element {
 // ---------- The event stream ----------
 
 function EventList({ events }: { events: BoardEvent[] }): React.JSX.Element {
-  const [sources, setSources] = useState<ReadonlySet<EventSource>>(new Set())
+  const [sources, setSources] = useState<ReadonlySet<EventInput>>(new Set())
   const [search, setSearch] = useState('')
   const counts = useMemo(() => sourceCounts(events), [events])
   const visible = useMemo(() => visibleEvents(events, sources, search), [events, sources, search])
 
-  const toggle = (source: EventSource): void => {
+  const toggle = (source: EventInput): void => {
     const next = new Set(sources)
     if (next.has(source)) next.delete(source)
     else next.add(source)
@@ -406,7 +407,7 @@ const EventRow = memo(function EventRow({ event }: { event: BoardEvent }): React
           {clock(event.ts)}
         </time>
         <span className="w-16 shrink-0 truncate text-2xs font-medium">
-          {SOURCE_NAMES[event.source]}
+          {SOURCE_NAMES[inputOf(event)]}
         </span>
         <span className="w-24 shrink-0 truncate font-mono text-2xs text-muted-foreground">
           {event.kind}

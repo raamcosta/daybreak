@@ -526,7 +526,7 @@ A window to keep on the side, to see what the Board knows and why it decides wha
   - the keys it matches cards with. Blue keys can make or join a card; grey ones can only find one. No keys means no card can be found or made, which is often why time stays unlinked.
   - the Claude session in the focused pane: its title, folder, the repos it edits and my last messages
   - Claude's last run
-- **Events**: every event the inputs stored, newest first, one line each. Click one for its keys and its full payload. Filter by input with the chips (they show counts), or search any text, payloads included. **Pause** keeps the list still while new events keep coming in.
+- **Events**: every event the inputs stored, newest first, one line each. Click one for its keys and its full payload. Filter by input with the chips (they show counts; T3 Code's events have their own chip, though they are stored as herdr events), or search any text, payloads included. **Pause** keeps the list still while new events keep coming in.
 - **Decisions**: the cards' trail: each move, link and name change, by the rules, Claude or me.
 - **Claude use**: what the Board's own Claude runs used today: the Slack and Jira checks (Haiku) and the Board's decisions (Sonnet). For each kind it shows the runs, the tokens and the cost, with a total, yesterday's total, and today's runs one by one. The cost is what Claude reports the same use would cost on the API. On a subscription I don't pay it; it shows how fast the Board uses my limits.
 
