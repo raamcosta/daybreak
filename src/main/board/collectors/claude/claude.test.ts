@@ -137,6 +137,29 @@ describe('the Claude sessions input', () => {
     ])
   })
 
+  it('says the app the session last ran in, as its newest turn says', async () => {
+    const line = (o: unknown): string => `${JSON.stringify(o)}\n`
+    const turn = (entrypoint: string, content: string): string =>
+      line({
+        type: 'user',
+        sessionId: SESSION,
+        cwd: main,
+        entrypoint,
+        timestamp: '2026-11-26T10:00:00.000Z',
+        origin: { kind: 'human' },
+        message: { role: 'user', content }
+      })
+    await writeFile(transcript, turn('cli', 'Start in herdr'))
+    sessions.add(SESSION)
+    start()
+    await waitFor(() => expect(summaries()).toHaveLength(1))
+    expect(summaries()[0].entrypoint).toBe('cli')
+
+    await appendFile(transcript, turn('t3-code', 'Go on in T3'))
+    await waitFor(() => expect(summaries()).toHaveLength(2))
+    expect(summaries()[1].entrypoint).toBe('t3-code')
+  })
+
   it('links the threads, PRs and tickets I paste, even past where a message is cut', async () => {
     const thread = 'https://acme.slack.com/archives/C0B1/p1797376551371509'
     const pr = 'https://github.com/acme/app/pull/54'

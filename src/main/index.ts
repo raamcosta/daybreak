@@ -2,7 +2,13 @@ import { join } from 'path'
 import { app, ipcMain, nativeImage, powerMonitor, shell } from 'electron'
 import { electronApp, optimizer } from '@electron-toolkit/utils'
 import { devFile, electronPaths } from './appFiles'
-import { boardEngine, consoleLogger, defaultCollectors, herdrBackendLink } from './board'
+import {
+  boardEngine,
+  consoleLogger,
+  defaultCollectors,
+  herdrBackendLink,
+  t3ProjectsLink
+} from './board'
 import { inspectorWindowHost } from './board/inspectorWindow'
 import { createPollHost } from './board/collectors/poller'
 import { send } from './ipc'
@@ -37,6 +43,11 @@ void app.whenReady().then(() => {
   const boardDir = join(app.getPath('userData'), 'board')
   const boardPolls = createPollHost()
   const herdrBackend = herdrBackendLink()
+  // A Claude Code hook writes each T3 thread's session here.
+  const t3 = {
+    projects: t3ProjectsLink(),
+    sessionsDir: join(app.getPath('userData'), 't3-sessions')
+  }
   const wired = wireApp({
     ipc: ipcMain,
     emit: (event, payload) => send(mainWindow.webContents, event, payload),
@@ -55,7 +66,9 @@ void app.whenReady().then(() => {
         dataDir: boardDir,
         app: paths,
         polls: boardPolls,
-        herdrBackend
+        herdrBackend,
+        t3Projects: t3.projects,
+        t3SessionsDir: t3.sessionsDir
       }),
       engine: boardEngine({
         reasoner: { polls: boardPolls },
@@ -66,6 +79,7 @@ void app.whenReady().then(() => {
     },
     boardPolls,
     herdrBackend,
+    t3,
     controlSocket: join(app.getPath('userData'), 'control.sock')
   })
 

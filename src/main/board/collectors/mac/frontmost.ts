@@ -25,6 +25,37 @@ export class FrontmostApp {
     this.listeners.add(listener)
     return () => this.listeners.delete(listener)
   }
+
+  private focusedWindow: FocusedWindow | null = null
+  private readonly windowListeners = new Set<(window: FocusedWindow | null) => void>()
+
+  /**
+   * The focused window and its title, as the Mac input may show it: null
+   * when titles are off, or for an ignored app or title.
+   */
+  window(): FocusedWindow | null {
+    return this.focusedWindow
+  }
+
+  setWindow(window: FocusedWindow | null): void {
+    const same =
+      window?.bundleId === this.focusedWindow?.bundleId &&
+      window?.title === this.focusedWindow?.title
+    if (same) return
+    this.focusedWindow = window
+    for (const listener of [...this.windowListeners]) listener(window)
+  }
+
+  /** Returns a function that removes the listener. */
+  onWindowChange(listener: (window: FocusedWindow | null) => void): () => void {
+    this.windowListeners.add(listener)
+    return () => this.windowListeners.delete(listener)
+  }
+}
+
+export interface FocusedWindow {
+  bundleId: string
+  title: string | null
 }
 
 const shared = new WeakMap<CollectorEnv, FrontmostApp>()

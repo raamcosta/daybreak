@@ -216,7 +216,7 @@ How we mix them for Daybreak:
 - **Routines** and **Sources** work the same way. Each starts with a grid of cards, one per routine or source, and a "New routine" or "New source" button at the top right. A card shows the name, the description and two short facts: the schedule and the last run for a routine, the kind, period and how many routines use it for a source. A file that can't be read gets a red card with its error and "Edit". Click a card to open it in full; "Back" (or Escape) goes back to the grid.
   - A **routine** shows its schedule, retro, last and next run, its steps as the same graph as the builder (to look at only), and "Run now", "Pause", "Edit" and "Retro…".
   - A **source** shows its kind, `reuse` setting, model, tools, the routines that use it, its latest output, and "Edit" and "Run now".
-- **Settings** — models, runs at a time, terminal app, which herdr to use (the herdr TUI or the Herdr app), the default herdr workspace, workspace folders, the deadline notice (default 15 minutes before), open at login, the routines folder, and the Board's own section (see [board-design.md](board-design.md)).
+- **Settings** — models, runs at a time, terminal app, which herdr to use (the herdr TUI or the Herdr app), the T3 projects, the default herdr workspace, workspace folders, the deadline notice (default 15 minutes before), open at login, the routines folder, and the Board's own section (see [board-design.md](board-design.md)).
 
 On first launch the app is empty, with one button: "Create your first routine".
 
@@ -249,6 +249,8 @@ Settings can give a workspace a folder (e.g. `app` → `~/code/my-app`). New tab
 - **Herdr app** (`src/main/terminal/herdrApp.ts`): the Herdr desktop app. The app drives it with `herdr-app` (spaces, tabs, panes, focus) and reads Claude's session id with `hc`. A herdr workspace is a Herdr space. The app passes each command's arguments as one JSON object, e.g. `herdr-app do tab.new '{"space":"…","name":"…","argv":[…]}'`. A new pane gets no folder of its own, so its command starts with `cd <folder> &&`. Daybreak never closes anything in Herdr.
 
 With either one, when herdr isn't running, "Open in terminal" opens a plain terminal window instead.
+
+**T3 Code next to herdr.** With folders in "T3 projects", the commands go through a small router (`src/main/terminal/t3.ts`). Routines always run in herdr, since a T3 thread can't take Claude's flags. A link to a thread (`t3:` ids) opens it in T3 Code with `open -a "T3 Code (Beta)" <the thread's link>`. New Claude work for a card starts as a T3 thread (`t3 thread start`, with the newest thread's model) when it goes beside one of the card's threads, or into a T3 folder with no herdr spot. T3 sends the card as the thread's first message, so Claude starts on it at once. Resuming a session that T3 has a thread for brings up that thread; T3 picks it up again on the next message. Everything else goes to herdr as before.
 
 ## Builder
 

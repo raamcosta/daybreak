@@ -19,7 +19,9 @@ import {
   type BoardSettings,
   type CardLabel,
   type Context,
+  paneHost,
   type HerdrPaneInfo,
+  type PaneHost,
   type IdeProject,
   type PowerMeeting
 } from '@shared/board'
@@ -38,6 +40,9 @@ export const TERMINAL_BUNDLE_IDS: readonly string[] = ['com.mitchellh.ghostty']
 
 /** The Herdr desktop app, which is the terminal instead when herdr runs as the app. */
 export const HERDR_APP_BUNDLE_IDS: readonly string[] = ['dev.herdr.app']
+
+/** T3 Code: while it is frontmost, its open thread is part of what I'm on. */
+export const T3_BUNDLE_IDS: readonly string[] = ['com.t3tools.t3code']
 
 export function terminalBundleIds(backend: HerdrBackend): readonly string[] {
   return backend === 'app' ? HERDR_APP_BUNDLE_IDS : TERMINAL_BUNDLE_IDS
@@ -306,7 +311,8 @@ export class ContextTracker {
   private window: MacWindow | null = null
   /** When the window was last reported, for the day of a meeting. */
   private windowAt = 0
-  private herdr: HerdrPaneInfo | null = null
+  /** The focused pane in each app that has panes. */
+  private readonly focus = new Map<PaneHost, HerdrPaneInfo>()
   private chrome: ChromeTab | null = null
   private readonly branches = new Map<string, { branch: string; ts: number }>()
   /** The projects open in each IDE, by its bundle id. */
@@ -347,7 +353,7 @@ export class ContextTracker {
       case 'herdr:focus': {
         const pane = payloadOf(HerdrFocus, event)
         if (!pane) return false
-        this.herdr = pane
+        this.focus.set(paneHost(pane.paneId), pane)
         this.notePane(pane, event.ts)
         return true
       }
@@ -355,7 +361,9 @@ export class ContextTracker {
         const pane = payloadOf(HerdrAgentStatus, event)
         if (!pane) return false
         this.notePane(pane, event.ts)
-        if (this.herdr?.paneId === pane.paneId) this.herdr = { ...this.herdr, ...pane }
+        const host = paneHost(pane.paneId)
+        const focused = this.focus.get(host)
+        if (focused?.paneId === pane.paneId) this.focus.set(host, { ...focused, ...pane })
         return true
       }
       case 'herdr:tab-renamed': {
@@ -366,21 +374,24 @@ export class ContextTracker {
         for (const state of this.panes.values()) {
           if (sameTab(state.info)) state.info = { ...state.info, tabLabel: renamed.label }
         }
-        if (this.herdr && sameTab(this.herdr))
-          this.herdr = { ...this.herdr, tabLabel: renamed.label }
+        for (const [host, focused] of this.focus) {
+          if (sameTab(focused)) this.focus.set(host, { ...focused, tabLabel: renamed.label })
+        }
         return true
       }
       case 'herdr:pane-closed': {
         const closed = payloadOf(HerdrPaneClosed, event)
         if (!closed) return false
         this.panes.delete(closed.paneId)
-        if (this.herdr?.paneId === closed.paneId) this.herdr = null
+        const host = paneHost(closed.paneId)
+        if (this.focus.get(host)?.paneId === closed.paneId) this.focus.delete(host)
         return true
       }
       case 'herdr:panes': {
         const list = payloadOf(HerdrPanes, event)
         if (!list) return false
-        this.panes.clear()
+        for (const [paneId] of this.panes)
+          if (paneHost(paneId) === list.host) this.panes.delete(paneId)
         for (const pane of list.panes) this.notePane(pane, event.ts)
         return true
       }
@@ -388,7 +399,7 @@ export class ContextTracker {
         const session = payloadOf(ClaudeSession, event)
         if (!session) return false
         this.sessions.set(session.sessionId, session)
-        return this.herdr?.agentSessionId === session.sessionId
+        return [...this.focus.values()].some((pane) => pane.agentSessionId === session.sessionId)
       }
       case 'ide:projects': {
         const ide = payloadOf(IdeProjects, event)
@@ -484,7 +495,11 @@ export class ContextTracker {
       return PRIVATE
     }
 
-    const pane = isTerminal ? this.herdr : null
+    const pane = isTerminal
+      ? (this.focus.get('herdr') ?? null)
+      : T3_BUNDLE_IDS.includes(app.bundleId)
+        ? (this.focus.get('t3') ?? null)
+        : null
     const shared = !!pane && this.sharedCheckout(pane)
     const work = pane ? this.sessionWork(pane, shared) : null
     const folderRepo = this.repoFor(app.bundleId, pane, isChrome, title, settings.workApps)

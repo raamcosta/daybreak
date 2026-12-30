@@ -33,7 +33,7 @@ import { applyTopicChange } from './history/topics'
 import { applyAway, applyYours } from './history/yours'
 import { registerBoardIpc } from './ipc'
 import { cardDraft } from './cardDraft'
-import { linkInfos, paneOf, withHerdrNow } from './links'
+import { hostOf, linkInfos, paneOf, withHerdrNow } from './links'
 import { resumePlace } from './resume'
 import { REASONER_RUN_KEY, buildSnapshot } from './snapshot'
 import { BoardStore, dayExport, writeDayFile, type ChangeResult } from './store'
@@ -53,6 +53,7 @@ export type { BoardActions } from './actions'
 export { ActivityState, IDLE_CHECK_MS, type PowerEventName, type PowerSource } from './activity'
 export { defaultCollectors, collectorFactories, type CollectorEnv } from './collectors'
 export { herdrBackendLink, type HerdrBackendLink } from './collectors/herdr'
+export { t3ProjectsLink, type T3ProjectsLink } from './collectors/t3'
 export { boardEngine, defaultEngine, noopEngine, type EngineOptions } from './engine'
 export { buildSnapshot, REASONER_RUN_KEY } from './snapshot'
 export * from './store'
@@ -632,15 +633,20 @@ export function createBoard(deps: BoardDeps): Board {
     },
     openInHerdr: async ({ key }) => {
       const panes = engine?.panes?.() ?? []
-      const pane = paneOf(key, panes)
+      const parsedKey = parseKey(key)
+      const session =
+        parsedKey?.kind === 'claude-session'
+          ? mustStore().eventsWithField('claude', 'session', 'sessionId', parsedKey.value, 1)[0]
+          : undefined
+      const pane = paneOf(key, panes, hostOf(session ?? null))
       if (pane) {
         if (!deps.openHerdrTab) throw new Error('This app can not open herdr')
         await deps.openHerdrTab({ workspaceId: pane.workspaceId, tabId: pane.tabId })
         return
       }
-      const parsed = parseKey(key)
-      if (parsed?.kind !== 'claude-session') throw new Error('That pane is not open in herdr now')
-      await resumeSession(mustStore(), key, parsed.value, panes)
+      if (parsedKey?.kind !== 'claude-session')
+        throw new Error('That pane is not open in herdr now')
+      await resumeSession(mustStore(), key, parsedKey.value, panes)
     },
     openNewClaude: async ({ cardId }) => {
       const ready = mustStore()

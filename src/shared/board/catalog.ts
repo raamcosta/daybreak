@@ -38,6 +38,19 @@ export const MacHelperStatus = z.object({
 
 const AgentStatus = z.enum(['idle', 'working', 'blocked', 'done', 'unknown'])
 
+/**
+ * The app a pane is in. T3 Code threads come as panes too, with ids that start
+ * with `t3:`, so the Board treats both alike and can tell them apart.
+ */
+export const PaneHost = z.enum(['herdr', 't3'])
+export type PaneHost = z.infer<typeof PaneHost>
+
+export const T3_ID_PREFIX = 't3:'
+
+export function paneHost(id: string): PaneHost {
+  return id.startsWith(T3_ID_PREFIX) ? 't3' : 'herdr'
+}
+
 /** What a herdr pane is, as far as the board cares. */
 export const HerdrPaneInfo = z.object({
   workspaceId: z.string(),
@@ -95,7 +108,11 @@ export const HerdrPaneClosed = z.object({
  * opens. Without it the engine only knows the panes that sent something, so
  * it can't tell that a checkout is shared by other tabs. Keys: none.
  */
-export const HerdrPanes = z.object({ panes: z.array(HerdrPaneInfo) })
+export const HerdrPanes = z.object({
+  panes: z.array(HerdrPaneInfo),
+  /** Which app's panes these are: each sends its own list, which replaces only its own. */
+  host: PaneHost.default('herdr')
+})
 
 // ---------- git ----------
 
@@ -247,6 +264,8 @@ export const ClaudeSession = z.object({
   repos: z.array(ClaudeSessionRepo),
   /** Link keys of the Slack threads, PRs and tickets I linked in my messages. */
   links: z.array(z.string()).default([]),
+  /** Where it last ran, e.g. `cli` or `t3-code`, when the transcript says. */
+  entrypoint: z.string().nullable().default(null),
   /** When the session last wrote to its transcript. */
   updatedAt: z.number().int()
 })

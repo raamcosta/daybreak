@@ -98,6 +98,7 @@ export function createMacCollector(deps: MacCollectorDeps): Collector {
         return
       case 'window': {
         const payload = maskWindow(line, ctx.settings(), patterns, ctx)
+        deps.frontmost?.setWindow({ bundleId: payload.bundleId, title: payload.title })
         const key = JSON.stringify(payload)
         if (key === lastWindow) return
         lastWindow = key
@@ -115,6 +116,7 @@ export function createMacCollector(deps: MacCollectorDeps): Collector {
     running = null
     preparing = false
     deps.frontmost?.set(null)
+    deps.frontmost?.setWindow(null)
   }
 
   const scheduleRestart = (reason: string): void => {
@@ -173,6 +175,7 @@ export function createMacCollector(deps: MacCollectorDeps): Collector {
       if (gen !== generation) return
       running = null
       deps.frontmost?.set(null)
+      deps.frontmost?.setWindow(null)
       scheduleRestart(`The activity helper stopped (${reason})`)
     })
     changed()

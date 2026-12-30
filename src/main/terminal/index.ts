@@ -20,3 +20,5 @@ export {
 } from './shell'
 export { execFileRunner, type CommandRunner, type CommandResult } from './commandRunner'
 export { registerTerminalIpc, type TerminalIpcDeps } from './ipc'
+export { t3Backend, withT3, type T3Backend, type T3BackendDeps } from './t3'
+export { defaultT3Deps } from './t3Cli'

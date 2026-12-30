@@ -259,6 +259,7 @@ export class ClaudeSessionsCollector implements Collector {
       cwd: state.cwd,
       repos,
       links: [...state.promptLinks],
+      entrypoint: state.entrypoint,
       updatedAt: state.updatedAt
     }
     const keys = [

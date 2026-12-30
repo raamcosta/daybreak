@@ -294,6 +294,7 @@ export function claudeSession(overrides: Partial<ClaudeSession> = {}): BoardEven
     cwd: REPO,
     repos: [],
     links: [],
+    entrypoint: null,
     updatedAt: time(9, 0),
     ...overrides
   }

@@ -12,6 +12,7 @@ import { gitCollector } from './git'
 import { herdrCollector, type HerdrBackendSource } from './herdr'
 import { ideCollector } from './ide'
 import { journalCollector } from './journal'
+import { t3Collector } from './t3'
 
 /** What a collector may need from the app when it is made. */
 export interface CollectorEnv {
@@ -23,6 +24,10 @@ export interface CollectorEnv {
   polls?: PollHost
   /** Which herdr to listen to. Unset: herdr in a terminal. */
   herdrBackend?: HerdrBackendSource
+  /** The folders T3 Code owns. Unset: none, so T3 Code isn't listened to. */
+  t3Projects?: { current(): string[] }
+  /** Where the Claude session of each T3 thread is written, one file per thread. */
+  t3SessionsDir?: string
 }
 
 export type CollectorFactory = (env: CollectorEnv) => Collector
@@ -38,6 +43,7 @@ export const collectorFactories: CollectorFactory[] = [
   slackCollector,
   jiraCollector,
   herdrCollector,
+  t3Collector,
   gitCollector,
   journalCollector,
   claudeSessionsCollector,

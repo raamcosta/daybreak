@@ -49,6 +49,8 @@ export class TranscriptState {
   customTitle: string | null = null
   aiTitle: string | null = null
   cwd: string | null = null
+  /** The app the newest turn ran in, e.g. `cli` or `t3-code`. */
+  entrypoint: string | null = null
   updatedAt = 0
   readonly prompts: string[] = []
   /** Link keys of the Slack threads, PRs and tickets I linked in my messages, oldest first. */
@@ -84,11 +86,13 @@ export class TranscriptState {
       case 'user':
         if (entry.isSidechain === true) return
         if (typeof entry.cwd === 'string') this.cwd = entry.cwd
+        if (typeof entry.entrypoint === 'string') this.entrypoint = entry.entrypoint
         this.addPrompt(entry)
         return
       case 'assistant':
         if (entry.isSidechain === true) return
         if (typeof entry.cwd === 'string') this.cwd = entry.cwd
+        if (typeof entry.entrypoint === 'string') this.entrypoint = entry.entrypoint
         this.addTools(entry, Number.isFinite(at) ? at : this.updatedAt)
         return
     }

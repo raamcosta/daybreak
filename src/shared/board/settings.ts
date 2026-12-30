@@ -20,6 +20,7 @@ export const DEFAULT_WORK_APPS = [
   'com.tinyspeck.slackmacgap',
   'com.rafaelcosta.daybreak',
   'dev.herdr.app',
+  'com.t3tools.t3code',
   'com.microsoft.teams2',
   'com.microsoft.teams',
   'com.microsoft.Outlook'

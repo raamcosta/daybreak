@@ -7,7 +7,8 @@ import {
   createBoard,
   herdrBackendLink,
   type BoardHost,
-  type HerdrBackendLink
+  type HerdrBackendLink,
+  type T3ProjectsLink
 } from './board'
 import { runCommand } from './control/commands'
 import { startControlServer } from './control/server'
@@ -44,8 +45,11 @@ import {
   defaultTerminalDeps,
   herdrApp,
   herdrTui,
+  defaultT3Deps,
   pickedHerdr,
   registerTerminalIpc,
+  t3Backend,
+  withT3,
   type HerdrWorkspaces,
   type TerminalDeps
 } from './terminal'
@@ -76,6 +80,11 @@ export interface HostDeps {
   terminal?: (fromSettings: TerminalDeps) => TerminalDeps
   /** Set from Settings here; the Board's herdr input follows it. Unset: only the commands follow Settings. */
   herdrBackend?: HerdrBackendLink
+  /**
+   * T3 Code next to herdr: the project folders are set from Settings here, and
+   * the Board's T3 input follows them. Unset: no T3 Code.
+   */
+  t3?: { projects: T3ProjectsLink; sessionsDir: string }
   /** Unset: `~/.claude/skills`. */
   skillsRoot?: string
   /** The Board's data folder, power events and inputs. */
@@ -146,7 +155,7 @@ export function wireApp(host: HostDeps): WiredApp {
   // The herdr backend is picked here only: the commands and the Board's herdr input both follow it.
   const herdrBackend = host.herdrBackend ?? herdrBackendLink()
   const tuiDeps = host.terminal ? host.terminal(fromSettings) : fromSettings
-  const terminal = pickedHerdr(
+  const herdr = pickedHerdr(
     {
       tui: herdrTui(tuiDeps),
       app: herdrApp({
@@ -166,6 +175,18 @@ export function wireApp(host: HostDeps): WiredApp {
     },
     () => herdrBackend.current()
   )
+  const t3Projects = host.t3?.projects
+  const terminal = host.t3
+    ? withT3(
+        herdr,
+        t3Backend({
+          ...defaultT3Deps(host.t3.sessionsDir),
+          // The same runner as herdr's, so a host that fakes commands fakes these too.
+          run: tuiDeps.run,
+          projects: () => t3Projects?.current() ?? []
+        })
+      )
+    : herdr
   const power = new Power(
     host.power,
     () => Date.now(),
@@ -286,6 +307,9 @@ export function wireApp(host: HostDeps): WiredApp {
     if (changed.has('maxConcurrentRuns')) pipeline.setMaxConcurrent(current.maxConcurrentRuns)
     if (changed.has('openAtLogin')) host.setOpenAtLogin(current.openAtLogin)
     if (changed.has('herdrBackend')) herdrBackend.use(current.herdrBackend)
+    if (changed.has('t3Projects')) {
+      t3Projects?.use(current.t3Projects.map((folder) => folder.replace(/^~(?=\/|$)/, homedir())))
+    }
   }
   settings.onChange((_, changed) => applySettings(new Set(changed)))
 
@@ -312,7 +336,9 @@ export function wireApp(host: HostDeps): WiredApp {
       )
     )
     .then(() => settings.load())
-    .then(() => applySettings(new Set(['maxConcurrentRuns', 'openAtLogin', 'herdrBackend'])))
+    .then(() =>
+      applySettings(new Set(['maxConcurrentRuns', 'openAtLogin', 'herdrBackend', 't3Projects']))
+    )
     .then(() => routines.cleanupData())
     .then(() => pipeline.recoverRuns())
     .then(() => {

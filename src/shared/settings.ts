@@ -21,6 +21,11 @@ export const Settings = z.object({
   workspaceFolders: z.record(z.string(), z.string()).default({}),
   /** Which herdr the app drives and the Board listens to. */
   herdrBackend: HerdrBackend.default('tui'),
+  /**
+   * Folders that T3 Code owns, next to herdr: the Board listens to their
+   * threads, and new Claude work there starts as a thread. Empty: no T3.
+   */
+  t3Projects: z.array(z.string().trim().min(1)).default([]),
   /** How long before an item's deadline to notify. */
   deadlineLeadMinutes: z.number().int().min(0).max(240).default(15)
 })

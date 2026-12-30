@@ -185,6 +185,75 @@ describe('the timeline', () => {
     })
   })
 
+  describe('T3 Code next to herdr', () => {
+    const T3 = { bundleId: 'com.t3tools.t3code', name: 'T3 Code' }
+    const labels = (board: Harness): string[] =>
+      board
+        .snapshot()
+        .spans.filter((span) => span.kind === 'me')
+        .map((span) => span.label)
+    const SDK = '/Users/me/code/sdk'
+    const thread = pane({
+      workspaceId: 't3:proj',
+      tabId: 't3:mcp:a',
+      paneId: 't3:mcp:a',
+      tabLabel: 'Logs',
+      cwd: SDK,
+      repoPath: SDK,
+      branch: 'fix/ABC-200-logs',
+      agent: 'claude',
+      agentStatus: 'working',
+      agentSessionId: 's1'
+    })
+    const t3Panes = (panes: (typeof thread)[]): BoardEventInput => ({
+      source: 'herdr',
+      kind: 'panes',
+      payload: { panes, host: 't3' },
+      keys: []
+    })
+
+    it("takes T3's open thread while T3 Code is in front, and herdr's pane while herdr is", async () => {
+      const board = await harness({ start: time(9, 0), herdrBackend: () => 'app' })
+      h = board
+      await board.at(time(9, 0), herdrFocus(syncPane), appFocus(HERDR_APP))
+      await board.at(time(9, 10), herdrFocus(thread), appFocus(T3))
+      await board.at(time(9, 20), appFocus(HERDR_APP))
+      await board.at(time(9, 30))
+
+      expect(labels(board)).toEqual([
+        'Herdr · acme-app @ fix/ABC-101-sync-timeout',
+        'T3 Code · sdk @ fix/ABC-200-logs',
+        'Herdr · acme-app @ fix/ABC-101-sync-timeout'
+      ])
+    })
+
+    it("keeps each app's panes, and opens a session open in both where it last ran", async () => {
+      const opened: string[] = []
+      const board = await harness({
+        start: time(9, 0),
+        herdrBackend: () => 'app',
+        openHerdrTab: async (tab) => {
+          opened.push(tab.tabId)
+        }
+      })
+      h = board
+      const parked = pane({ agent: 'claude', agentStatus: 'idle', agentSessionId: 's1' })
+      const key = linkKey.claudeSession('s1')
+      await board.at(time(9, 0), t3Panes([thread]), claudeSession({ entrypoint: 't3-code' }))
+      // herdr's own list leaves T3's thread open.
+      await board.at(time(9, 1), herdrPanes([parked]))
+      await board.board.actions.openInHerdr({ key })
+      expect(opened).toEqual(['t3:mcp:a'])
+
+      await board.at(
+        time(9, 2),
+        claudeSession({ entrypoint: 'cli', updatedAt: time(9, 2), prompts: ['back in herdr'] })
+      )
+      await board.board.actions.openInHerdr({ key })
+      expect(opened).toEqual(['t3:mcp:a', 't1'])
+    })
+  })
+
   it('starts a new span when the branch of the focused pane changes', async () => {
     const board = await onSearch()
 

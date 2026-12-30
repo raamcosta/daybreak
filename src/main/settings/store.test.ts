@@ -31,6 +31,7 @@ describe('settings', () => {
       workspaceFolders: {},
       herdrWorkspace: 'routines',
       herdrBackend: 'tui',
+      t3Projects: [],
       deadlineLeadMinutes: 15
     })
   })

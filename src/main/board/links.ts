@@ -5,12 +5,14 @@ import {
   HerdrFocus,
   JiraIssue,
   SlackMessage,
+  paneHost,
   parseKey,
   type BoardEvent,
   type Card,
   type EventSource,
   type HerdrPaneInfo,
-  type LinkInfo
+  type LinkInfo,
+  type PaneHost
 } from '@shared/board'
 import type { BoardStore } from './store'
 
@@ -35,7 +37,7 @@ export function linkInfos(
     const parsed = parseKey(key)
     const from = reportedBy(parsed?.kind)
     const event = from ? store.latestEventWithKey(key, from) : null
-    const open = paneOf(key, panes)
+    const open = paneOf(key, panes, parsed?.kind === 'claude-session' ? hostOf(event) : null)
     const found = event ? linkInfo(key, [event]) : null
     const resumable =
       !open && parsed?.kind === 'claude-session' && !!kept && found !== null && kept(parsed.value)
@@ -115,16 +117,35 @@ export function withHerdrNow(
   return changed ? [...known.values()] : links
 }
 
-/** The open pane a Claude session runs in, or the pane a herdr key names. */
-export function paneOf(key: string, panes: HerdrPaneInfo[]): HerdrPaneInfo | null {
+/**
+ * The open pane a Claude session runs in, or the pane a herdr key names. A
+ * session open in both herdr and T3 Code (parked in one, going in the other)
+ * gets the pane in `prefer`, the app it last ran in.
+ */
+export function paneOf(
+  key: string,
+  panes: HerdrPaneInfo[],
+  prefer: PaneHost | null = null
+): HerdrPaneInfo | null {
   const parsed = parseKey(key)
   if (parsed?.kind === 'claude-session') {
-    return panes.find((pane) => pane.agentSessionId === parsed.value) ?? null
+    const open = panes.filter((pane) => pane.agentSessionId === parsed.value)
+    return open.find((pane) => paneHost(pane.paneId) === prefer) ?? open[0] ?? null
   }
   if (parsed?.kind === 'herdr-pane')
     return panes.find((pane) => pane.paneId === parsed.value) ?? null
   return null
 }
+
+/** The app a Claude session last ran in, from its newest summary; null when it doesn't say. */
+export function hostOf(event: BoardEvent | null): PaneHost | null {
+  const session = event ? ClaudeSession.safeParse(event.payload) : null
+  if (!session?.success || !session.data.entrypoint) return null
+  return session.data.entrypoint === T3_ENTRYPOINT ? 't3' : 'herdr'
+}
+
+/** What a T3 Code session's transcript says it runs in. */
+const T3_ENTRYPOINT = 't3-code'
 
 function paneShown(pane: HerdrPaneInfo): NonNullable<LinkInfo['pane']> {
   return {

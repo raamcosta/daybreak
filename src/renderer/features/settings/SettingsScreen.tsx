@@ -12,11 +12,16 @@ import { errorMessage } from '@renderer/lib/errors'
 const MODELS = ['opus', 'sonnet', 'haiku']
 
 /** Text fields keep what I type; numbers are checked when I save. */
-type Draft = Omit<Settings, 'maxConcurrentRuns' | 'deadlineLeadMinutes' | 'workspaceFolders'> & {
+type Draft = Omit<
+  Settings,
+  'maxConcurrentRuns' | 'deadlineLeadMinutes' | 'workspaceFolders' | 't3Projects'
+> & {
   maxConcurrentRuns: string
   deadlineLeadMinutes: string
   /** One `workspace = folder` per line. */
   workspaceFolders: string
+  /** One folder per line. */
+  t3Projects: string
 }
 
 function toDraft(settings: Settings): Draft {
@@ -26,7 +31,8 @@ function toDraft(settings: Settings): Draft {
     deadlineLeadMinutes: String(settings.deadlineLeadMinutes),
     workspaceFolders: Object.entries(settings.workspaceFolders)
       .map(([workspace, folder]) => `${workspace} = ${folder}`)
-      .join('\n')
+      .join('\n'),
+    t3Projects: settings.t3Projects.join('\n')
   }
 }
 
@@ -50,7 +56,11 @@ function changes(saved: Settings, draft: Draft): SettingsPatch {
     herdrWorkspace: draft.herdrWorkspace.trim(),
     maxConcurrentRuns: Number(draft.maxConcurrentRuns),
     deadlineLeadMinutes: Number(draft.deadlineLeadMinutes),
-    workspaceFolders: parseWorkspaceFolders(draft.workspaceFolders)
+    workspaceFolders: parseWorkspaceFolders(draft.workspaceFolders),
+    t3Projects: draft.t3Projects
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
   }
   const patch: Record<string, unknown> = {}
   for (const key of Object.keys(next) as (keyof Settings)[]) {
@@ -218,6 +228,21 @@ export function SettingsScreen(): React.JSX.Element {
                     placeholder="app = ~/code/my-app"
                     value={draft.workspaceFolders}
                     onChange={(e) => set('workspaceFolders', e.target.value)}
+                  />
+                )}
+              </Field>
+              <Field
+                label="T3 projects"
+                note="Folders T3 Code owns, one per line. The Board shows their threads, and new Claude work there starts as a T3 thread. Routines still open in herdr."
+              >
+                {(id) => (
+                  <Textarea
+                    id={id}
+                    rows={2}
+                    className="font-mono text-xs"
+                    placeholder="~/code/my-app"
+                    value={draft.t3Projects}
+                    onChange={(e) => set('t3Projects', e.target.value)}
                   />
                 )}
               </Field>
