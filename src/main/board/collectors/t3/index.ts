@@ -1,6 +1,7 @@
 import { basename } from 'node:path'
 import {
   T3_ID_PREFIX,
+  linkKey,
   type BoardEventInput,
   type CollectorStatus,
   type HerdrPaneInfo
@@ -174,6 +175,17 @@ export class T3Collector implements Collector {
         listChanged = true
         continue
       }
+      if (now.tabLabel && now.tabLabel !== old.tabLabel) {
+        this.send(
+          'tab-renamed',
+          { workspaceId: now.workspaceId, tabId: now.tabId, label: now.tabLabel },
+          // A thread is its own tab, so its keys say which card the new name is for.
+          [
+            ...paneKeys(now),
+            ...(now.agentSessionId ? [linkKey.claudeSession(now.agentSessionId)] : [])
+          ]
+        )
+      }
       if (now.agentStatus !== old.agentStatus) {
         this.send('agent-status', { ...now, previous: old.agentStatus }, paneKeys(now))
       }
@@ -203,7 +215,17 @@ export class T3Collector implements Collector {
     this.send('focus', pane, paneKeys(pane))
   }
 
+  private readonly unknownWords = new Set<string>()
+
   private async infoOf(thread: T3Thread, folder: string): Promise<HerdrPaneInfo> {
+    if (!thread.waitingForInput && !(thread.status in T3_STATUSES)) {
+      if (!this.unknownWords.has(thread.status)) {
+        this.unknownWords.add(thread.status)
+        this.ctx?.log.warn(
+          `T3 Code said a thread is "${thread.status}", a status the Board doesn't know`
+        )
+      }
+    }
     const pane: PaneState = {
       paneId: `${T3_ID_PREFIX}${thread.threadId}`,
       workspaceId: `${T3_ID_PREFIX}${thread.group?.id ?? thread.projectId}`,
@@ -238,19 +260,27 @@ export class T3Collector implements Collector {
   }
 }
 
-/** T3's own words for a thread's state, in herdr's. */
-function statusOf(thread: T3Thread): HerdrPaneInfo['agentStatus'] {
+/**
+ * T3's own words for a thread's state, in herdr's. A run goes through
+ * `queued`, `preparing` and `starting` before `running`, and is `waiting`
+ * while background work it started goes on: all of that is working.
+ */
+const T3_STATUSES: Record<string, NonNullable<HerdrPaneInfo['agentStatus']>> = {
+  queued: 'working',
+  preparing: 'working',
+  starting: 'working',
+  running: 'working',
+  waiting: 'working',
+  completed: 'done',
+  failed: 'done',
+  cancelled: 'done',
+  interrupted: 'done',
+  idle: 'idle'
+}
+
+export function statusOf(thread: T3Thread): HerdrPaneInfo['agentStatus'] {
   if (thread.waitingForInput) return 'blocked'
-  switch (thread.status) {
-    case 'running':
-      return 'working'
-    case 'completed':
-      return 'done'
-    case 'idle':
-      return 'idle'
-    default:
-      return 'unknown'
-  }
+  return T3_STATUSES[thread.status] ?? 'unknown'
 }
 
 /**

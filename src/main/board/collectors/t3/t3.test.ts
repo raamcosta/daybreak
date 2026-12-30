@@ -9,7 +9,8 @@ import { SessionRegistry } from '../claude'
 import { RepoRegistry } from '../git'
 import { FrontmostApp } from '../mac/frontmost'
 import { testContext, type TestContext } from '../testContext'
-import { T3_BUNDLE_ID, T3_NO_PROJECTS, T3Collector, threadInTitle } from '.'
+import type { T3Thread } from '../../../terminal/t3Cli'
+import { T3_BUNDLE_ID, T3_NO_PROJECTS, T3Collector, statusOf, threadInTitle } from '.'
 
 let dir: string
 let project: string
@@ -192,6 +193,54 @@ describe('T3 Code input', () => {
     await vi.waitFor(() => expect(collector.status().message).toBe(T3_NO_PROJECTS))
     expect(ctx.kinds('pane-closed')).toHaveLength(1)
     expect(panesOf(ctx.kinds('panes').at(-1)!)).toEqual([])
+  })
+})
+
+describe("T3's status words", () => {
+  const thread = (status: string, waitingForInput = false): T3Thread =>
+    ({
+      threadId: 'a',
+      projectId: 'p',
+      title: null,
+      link: '',
+      status,
+      settled: false,
+      waitingForInput
+    }) as T3Thread
+
+  it('counts every step of a run as working, and a stopped run as done', () => {
+    for (const word of ['queued', 'preparing', 'starting', 'running', 'waiting']) {
+      expect(statusOf(thread(word))).toBe('working')
+    }
+    for (const word of ['completed', 'failed', 'cancelled', 'interrupted']) {
+      expect(statusOf(thread(word))).toBe('done')
+    }
+    expect(statusOf(thread('idle'))).toBe('idle')
+    expect(statusOf(thread('running', true))).toBe('blocked')
+    expect(statusOf(thread('teleporting'))).toBe('unknown')
+  })
+})
+
+describe('a renamed thread', () => {
+  it('sends a tab rename with the thread and its session, and logs a status word once', async () => {
+    t3.add(project, { threadId: `import:claudeAgent:${SESSION}`, title: 'Draft a reply' })
+    const warnings: string[] = []
+    ctx.log.warn = (message: string) => warnings.push(message)
+    collector.start(ctx)
+    await vi.waitFor(() => expect(ctx.kinds('panes')).toHaveLength(1))
+
+    t3.update(`import:claudeAgent:${SESSION}`, { title: 'Reply to the partner', status: 'teleporting' })
+    await poll()
+    await poll()
+    const [renamed] = ctx.kinds('tab-renamed')
+    expect(renamed.payload).toEqual({
+      workspaceId: 't3:proj1',
+      tabId: `t3:import:claudeAgent:${SESSION}`,
+      label: 'Reply to the partner'
+    })
+    expect(renamed.keys).toContain(`claude-session:${SESSION}`)
+    expect(renamed.keys).toContain(`herdr-pane:t3:import:claudeAgent:${SESSION}`)
+    expect(warnings.filter((message) => message.includes('teleporting'))).toHaveLength(1)
   })
 })
 
