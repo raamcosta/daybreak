@@ -229,7 +229,10 @@ describe('a renamed thread', () => {
     collector.start(ctx)
     await vi.waitFor(() => expect(ctx.kinds('panes')).toHaveLength(1))
 
-    t3.update(`import:claudeAgent:${SESSION}`, { title: 'Reply to the partner', status: 'teleporting' })
+    t3.update(`import:claudeAgent:${SESSION}`, {
+      title: 'Reply to the partner',
+      status: 'teleporting'
+    })
     await poll()
     await poll()
     const [renamed] = ctx.kinds('tab-renamed')
