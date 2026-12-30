@@ -132,9 +132,20 @@ describe('herdr with T3 Code next to it', () => {
     expect(herdr.calls).toEqual([])
   })
 
-  it('leaves new work outside the T3 projects, beside a herdr pane, or with no draft to herdr', async () => {
-    await router.openClaudePane(pane({ cwd: join(dir, 'elsewhere'), draft: 'x' }))
-    await router.openClaudePane(pane({ workspaceId: 'sp1', tabId: 'tb1', draft: 'x' }))
+  it('starts new work in a T3 folder in T3 even where herdr would have put it', async () => {
+    const opening = router.openClaudePane(pane({ workspaceId: 'sp1', tabId: 'tb1', draft: 'x' }))
+    await vi.waitFor(() => expect(t3.calls.some((call) => call[2] === 'start')).toBe(true))
+    await writeFile(join(sessionsDir, 'mcp:new-1'), `${SESSION}\n`)
+    expect(await opening).toMatchObject({ paneId: 't3:mcp:new-1' })
+    expect(herdr.calls).toEqual([])
+  })
+
+  it('leaves new work outside the T3 projects, or with no draft, to herdr', async () => {
+    const elsewhere = join(dir, 'elsewhere')
+    await router.openClaudePane(pane({ cwd: elsewhere, draft: 'x' }))
+    await router.openClaudePane(
+      pane({ cwd: elsewhere, workspaceId: 'sp1', tabId: 'tb1', draft: 'x' })
+    )
     await router.openClaudePane(pane({}))
     expect(herdr.calls).toEqual([
       'openClaudePane null ',

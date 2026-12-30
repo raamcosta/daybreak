@@ -100,7 +100,7 @@ export function t3Backend(deps: T3BackendDeps): T3Backend {
 
 /**
  * herdr for everything, except what belongs to T3 Code: its threads (ids
- * that start with `t3:`), and new Claude work in a T3 project's folder.
+ * that start with `t3:`), and all new Claude work in a T3 project's folder.
  * Routines always run in herdr: a thread can't take Claude's flags.
  */
 export function withT3(herdr: Herdr, t3: T3Backend): Herdr {
@@ -119,9 +119,10 @@ export function withT3(herdr: Herdr, t3: T3Backend): Herdr {
     focusTab: (target) =>
       paneHost(target.tabId) === 't3' ? t3.focusTab(target) : herdr.focusTab(target),
     async openClaudePane(options) {
-      const inHerdr = options.workspaceId !== null && paneHost(options.workspaceId) === 'herdr'
-      if (inHerdr) return herdr.openClaudePane(options)
       if (options.resume) {
+        if (options.workspaceId !== null && paneHost(options.workspaceId) === 'herdr') {
+          return herdr.openClaudePane(options)
+        }
         // T3 picks a thread up again on its next message: showing it is all a resume needs.
         const thread = await t3.threadOfSession(options.resume)
         if (thread) {
@@ -130,9 +131,15 @@ export function withT3(herdr: Herdr, t3: T3Backend): Herdr {
         }
         return herdr.openClaudePane({ ...options, workspaceId: null, tabId: null })
       }
+      // New work in a T3 folder is T3's, wherever herdr would have put it.
       const draft = options.draft?.trim()
-      const forT3 = options.workspaceId !== null || t3.owns(options.cwd)
+      const forT3 =
+        t3.owns(options.cwd) ||
+        (options.workspaceId !== null && paneHost(options.workspaceId) === 't3')
       if (draft && forT3) return t3.startThread({ ...options, draft })
+      if (options.workspaceId !== null && paneHost(options.workspaceId) === 'herdr') {
+        return herdr.openClaudePane(options)
+      }
       return herdr.openClaudePane({ ...options, workspaceId: null, tabId: null })
     }
   }

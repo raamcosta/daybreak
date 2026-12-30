@@ -250,7 +250,7 @@ Settings can give a workspace a folder (e.g. `app` → `~/code/my-app`). New tab
 
 With either one, when herdr isn't running, "Open in terminal" opens a plain terminal window instead.
 
-**T3 Code next to herdr.** With folders in "T3 projects", the commands go through a small router (`src/main/terminal/t3.ts`). Routines always run in herdr, since a T3 thread can't take Claude's flags. A link to a thread (`t3:` ids) opens it in T3 Code with `open -a "T3 Code (Beta)" <the thread's link>`. New Claude work for a card starts as a T3 thread (`t3 thread start`, with the newest thread's model) when it goes beside one of the card's threads, or into a T3 folder with no herdr spot. T3 sends the card as the thread's first message, so Claude starts on it at once. Resuming a session that T3 has a thread for brings up that thread; T3 picks it up again on the next message. Everything else goes to herdr as before.
+**T3 Code next to herdr.** With folders in "T3 projects", the commands go through a small router (`src/main/terminal/t3.ts`). Routines always run in herdr, since a T3 thread can't take Claude's flags. A link to a thread (`t3:` ids) opens it in T3 Code with `open -a "T3 Code (Beta)" <the thread's link>`. New Claude work for a card in a T3 folder starts as a T3 thread (`t3 thread start`, with the newest thread's model), even where herdr would have put it, and so does work beside one of the card's threads. T3 sends the card as the thread's first message, so Claude starts on it at once. Resuming a session that T3 has a thread for brings up that thread; T3 picks it up again on the next message. Everything else goes to herdr as before.
 
 ## Builder
 
